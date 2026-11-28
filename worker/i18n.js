@@ -12,7 +12,7 @@ const units = s => s.replace(/(\d)\s?mld\b/g, '$1 bn').replace(/(\d)\s?mln\b/g, 
 
 export async function loadDict(env) {
   if (DICT && Date.now() - T < 30 * 60e3) return DICT;
-  try { const base = env.PUBLIC_URL || 'https://vantis.rijnstadmarketing.workers.dev'; const r = env.ASSETS ? await env.ASSETS.fetch(new Request(base + '/i18n/en.json')) : null; if (r && r.ok) { DICT = await r.json(); RX = (DICT.__rx || []).map(([p, x]) => [new RegExp(p), x]); T = Date.now(); } } catch (e) { }
+  try { const base = env.PUBLIC_URL || 'https://vantiscrypto.com'; const r = env.ASSETS ? await env.ASSETS.fetch(new Request(base + '/i18n/en.json')) : null; if (r && r.ok) { DICT = await r.json(); RX = (DICT.__rx || []).map(([p, x]) => [new RegExp(p), x]); T = Date.now(); } } catch (e) { }
   return DICT || {};
 }
 /* één regel of zin vertalen; onbekende tekst blijft staan */

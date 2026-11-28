@@ -35,6 +35,11 @@ async function loadState(env, keys) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // vaste adres: vantiscrypto.com. Het oude workers.dev-adres en www sturen door (de API blijft overal werken, o.a. voor Discord)
+    if (env.PUBLIC_URL && !url.pathname.startsWith('/api/') && (request.method === 'GET' || request.method === 'HEAD')) {
+      const canon = new URL(env.PUBLIC_URL).hostname;
+      if (url.hostname !== canon && (url.hostname.endsWith('.workers.dev') || url.hostname === 'www.' + canon)) return Response.redirect('https://' + canon + url.pathname + url.search, 301);
+    }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     if (request.method === 'OPTIONS') return cors(request, new Response(null, { status: 204 }));
     try { return cors(request, await api(request, env, ctx, url)); }

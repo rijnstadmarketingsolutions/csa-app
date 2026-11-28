@@ -38,7 +38,7 @@ export async function buildWeekly(env, uid, st, base) {
   const pa = await env.DB.prepare('SELECT cash,holdings FROM paper WHERE user_id=?').bind(uid).first(); let pf = null;
   if (pa) { const H = JSON.parse(pa.holdings || '{}'); let v = pa.cash; for (const [s2, h] of Object.entries(H)) { const t = (st.tickers?.list || []).find(x => x.s === s2); v += t ? t.p * h.qty : h.cost; } const w0 = await env.DB.prepare('SELECT value FROM paper_hist WHERE user_id=? AND t<=? ORDER BY t DESC LIMIT 1').bind(uid, Date.now() - 7 * DAY).first(); pf = { v, w: w0 ? (v / w0.value - 1) * 100 : null, n: Object.keys(H).length }; }
   const next = RADAR.filter(e => e.t > Date.now() && e.t < Date.now() + 8 * DAY).slice(0, 5); const ul = (st.unlocks?.events || []).filter(e => e.t > Date.now() && e.t < Date.now() + 8 * DAY).slice(0, 5);
-  const origin = env.PUBLIC_URL || 'https://vantis.rijnstadmarketing.workers.dev'; const unsub = `${origin}/api/mail/unsub?u=${encodeURIComponent(uid)}&s=${await unsubSig(env, uid)}`;
+  const origin = env.PUBLIC_URL || 'https://vantiscrypto.com'; const unsub = `${origin}/api/mail/unsub?u=${encodeURIComponent(uid)}&s=${await unsubSig(env, uid)}`;
   const row = (l, r, c) => `<tr><td style="padding:7px 0;border-bottom:1px solid #E2E7EE">${l}</td><td style="padding:7px 0;border-bottom:1px solid #E2E7EE;text-align:right;font-variant-numeric:tabular-nums;${c ? 'color:' + c : ''}">${r}</td></tr>`;
   const col = n => n > 0 ? '#0A8754' : n < 0 ? '#CC3340' : '#566275';
   const sec = (t, inner) => inner ? `<h2 style="font:600 16px Inter,Arial,sans-serif;margin:26px 0 8px;color:#0E1828">${t}</h2>${inner}` : '';

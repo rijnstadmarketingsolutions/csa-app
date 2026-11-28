@@ -70,7 +70,7 @@ jobs:
       - name: Oude worker-adres doorsturen naar Vantis (en zijn cron-triggers vrijgeven)
         run: |
           mkdir -p old-redirect
-          printf 'export default { fetch(req) { const u = new URL(req.url); return Response.redirect("%s" + u.pathname + u.search, 301); } };\n' "https://vantis.rijnstadmarketing.workers.dev" > old-redirect/worker.js
+          printf 'export default { fetch(req) { const u = new URL(req.url); return Response.redirect("%s" + u.pathname + u.search, 301); } };\n' "https://vantiscrypto.com" > old-redirect/worker.js
           printf '{ "name": "csa", "main": "worker.js", "compatibility_date": "2026-11-01", "workers_dev": true, "triggers": { "crons": [] } }\n' > old-redirect/wrangler.json
           npx wrangler deploy -c old-redirect/wrangler.json || echo "Oude worker niet gevonden, overgeslagen"
 
@@ -134,6 +134,6 @@ jobs:
         if: env.WORKER_URL != ''
         run: |
           mkdir -p pages-redirect
-          printf '/* %s/:splat 302\n' "$WORKER_URL" > pages-redirect/_redirects
-          printf '<!doctype html><meta http-equiv="refresh" content="0;url=%s"><a href="%s">Vantis</a>' "$WORKER_URL" "$WORKER_URL" > pages-redirect/index.html
+          printf '/* %s/:splat 302\n' "https://vantiscrypto.com" > pages-redirect/_redirects
+          printf '<!doctype html><meta http-equiv="refresh" content="0;url=%s"><a href="%s">Vantis</a>' "https://vantiscrypto.com" "https://vantiscrypto.com" > pages-redirect/index.html
           npx wrangler pages deploy pages-redirect --project-name=csa-app --branch=main

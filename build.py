@@ -52,7 +52,7 @@ print(len(html))
 import json as _j, re as _re, os as _os
 _L = open('src/landing.html').read()
 _SW = '<a class="txtlink lgsw" href="{h}" hreflang="{l}" lang="{l}" aria-label="{a}">{t}</a>'
-_ALT = '<link rel="alternate" hreflang="en" href="https://vantis.rijnstadmarketing.workers.dev/"><link rel="alternate" hreflang="nl" href="https://vantis.rijnstadmarketing.workers.dev/nl/"><link rel="alternate" hreflang="x-default" href="https://vantis.rijnstadmarketing.workers.dev/">'
+_ALT = '<link rel="alternate" hreflang="en" href="https://vantiscrypto.com/"><link rel="alternate" hreflang="nl" href="https://vantiscrypto.com/nl/"><link rel="alternate" hreflang="x-default" href="https://vantiscrypto.com/">'
 # Engels (standaard) op /
 _E = _L; _T = _j.load(open('src/landing.en.json'))
 for _k in sorted(_T, key=len, reverse=True):
@@ -72,6 +72,6 @@ for _a in ('src="', 'href="', 'srcset="', 'url('): _N = _N.replace(_a + 'landing
 for _f in ('apple-touch-icon.png', 'icon-192.png', 'manifest.webmanifest'): _N = _N.replace('href="' + _f + '"', 'href="/' + _f + '"')
 _N = _N.replace("fetch('/api/pulse')", "fetch('/api/pulse?lang=nl')").replace('href="/app"', 'href="/app?lang=nl"').replace('href="/app?start=register"', 'href="/app?start=register&lang=nl"').replace('href="/app?start=try"', 'href="/app?start=try&lang=nl"')
 _N = _N.replace('<div class="acts">', '<div class="acts">' + _SW.format(h='/', l='en', a='English', t='EN'), 1).replace('</head>', _ALT + '</head>', 1).replace('href="/" aria-label="Vantis, naar het begin"', 'href="/nl/" aria-label="Vantis, naar het begin"')
-_N = _re.sub(r'/landing/([a-z-]+)\.webp', r'/landing/nl/\1.webp', _N).replace('/landing/og.png', '/landing/nl/og.png').replace('<meta property="og:url" content="https://vantis.rijnstadmarketing.workers.dev/">', '<meta property="og:url" content="https://vantis.rijnstadmarketing.workers.dev/nl/">')
+_N = _re.sub(r'/landing/([a-z-]+)\.webp', r'/landing/nl/\1.webp', _N).replace('/landing/og.png', '/landing/nl/og.png').replace('<meta property="og:url" content="https://vantiscrypto.com/">', '<meta property="og:url" content="https://vantiscrypto.com/nl/">')
 _os.makedirs('site/nl', exist_ok=True); open('site/nl/index.html', 'w').write(_N)
 open('site/config.js','w').write('// gegenereerd door build.py\nwindow.VANTIS_API_ORIGIN='+_json.dumps(API_ORIGIN if NATIVE or API_ORIGIN else '')+';\n')

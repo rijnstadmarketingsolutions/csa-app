@@ -10,7 +10,7 @@ const API = 'https://discord.com/api/v10';
 const enc = new TextEncoder();
 export const dcReady = env => !!(env.DISCORD_BOT_TOKEN && env.DISCORD_APP_ID);
 const oauthReady = env => dcReady(env) && !!env.DISCORD_CLIENT_SECRET;
-const origin = env => env.PUBLIC_URL || 'https://vantis.rijnstadmarketing.workers.dev';
+const origin = env => env.PUBLIC_URL || 'https://vantiscrypto.com';
 
 let LOC = 'en-GB';
 const nl = (n, d = 2) => n == null || !isFinite(n) ? '—' : Number(n).toLocaleString(LOC, { minimumFractionDigits: d, maximumFractionDigits: d });
