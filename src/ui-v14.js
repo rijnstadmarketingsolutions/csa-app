@@ -80,7 +80,7 @@ const VChart={
     /* AI-verwachting: de komende 7 dagen als stippellijn met bandbreedte, rechts in de grafiek */
     const fc=S.settings.vcfc!==false?VC.fcOf(a,()=>{if(box.isConnected&&box.dataset.r===r)this.render(box,a,d,r)}):null;
     const fLo=fc?last*(1+fc.range[0]/100):null,fHi=fc?last*(1+fc.range[1]/100):null,fMid=fc?last*(1+fc.exp/100):null;
-    const hi=Math.max(...his),lo=Math.min(...los),ps=pts.map(p=>p[1]),mx=Math.max(...ps,base,...(fc?[fHi]:[])),mn=Math.min(...ps,base,...(fc?[fLo]:[])),pad=(mx-mn)*.1||mx*.01||1;
+    const hi=Math.max(...his),lo=Math.min(...los),ps=pts.map(p=>p[1]),mx=Math.max(...ps,base,...(fc?[fMid]:[])),mn=Math.min(...ps,base,...(fc?[fMid]:[])),pad=(mx-mn)*.1||mx*.01||1;
     const t0=pts[0][0],t1=pts[pts.length-1][0],W=1000,Wd=fc?W*.8:W,H=260,X=t=>(t-t0)/(t1-t0||1)*Wd,Y=v=>H-(v-(mn-pad))/((mx+pad)-(mn-pad))*H;
     const up=last>=base,col=up?'var(--up)':'var(--down)';
     const path=pts.map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join(' ');const gid='vcg'+Math.random().toString(36).slice(2,7);
@@ -89,9 +89,9 @@ const VChart={
       <line x1="0" x2="${Wd}" y1="${Y(base).toFixed(1)}" y2="${Y(base).toFixed(1)}" stroke="var(--ink3)" stroke-opacity=".55" stroke-dasharray="2 6" vector-effect="non-scaling-stroke"/>
       <path d="${path} L${Wd} ${H} L0 ${H} Z" fill="url(#${gid})"/><path d="${path}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       ${fc?`<rect x="${Wd}" y="0" width="${W-Wd}" height="${H}" fill="var(--ink3)" fill-opacity=".05"/><line x1="${Wd}" x2="${Wd}" y1="0" y2="${H}" stroke="var(--ink3)" stroke-opacity=".5" stroke-dasharray="3 5" vector-effect="non-scaling-stroke"/>
-        <path d="M${Wd} ${Y(last).toFixed(1)} L${W} ${Y(fHi).toFixed(1)} L${W} ${Y(fLo).toFixed(1)} Z" fill="${fcol}" fill-opacity=".14"/>
-        <path d="M${Wd} ${Y(last).toFixed(1)} L${W} ${Y(fMid).toFixed(1)}" fill="none" stroke="${fcol}" stroke-width="2.2" stroke-dasharray="6 6" vector-effect="non-scaling-stroke"/>`:''}</svg>
-      ${fc?`<span class="vcfl">${L('AI-verwachting · 7 dagen →','AI forecast · 7 days →')}</span>`:''}`;
+        <path d="M${Wd} ${Y(last).toFixed(1)} L${W-6} ${Y(fMid).toFixed(1)}" fill="none" stroke="${fcol}" stroke-width="2.4" stroke-dasharray="7 5" vector-effect="non-scaling-stroke"/>`:''}</svg>
+      ${fc?`<b class="vcfd" style="top:${(Y(fMid)/H*100).toFixed(1)}%;--vc:${fcol}"></b><span class="vcfp" style="top:${(Y(fMid)/H*100).toFixed(1)}%;color:${fcol}">${esc(eur(fMid))}</span>`:''}
+      ${fc?`<span class="vcfl">${L('AI · 7 dagen →','AI · 7 days →')}</span>`:''}`;
     const vb=box.querySelector('.vcbox'),vl=box.querySelector('.vcl'),vd=box.querySelector('.vcd'),cp=box.querySelector('.vcp'),cc=box.querySelector('.vcc');
     vd.style.setProperty('--vc',col);box.querySelector('.vcmax').textContent=eur(mx);box.querySelector('.vcmax').style.top=(Y(mx)/H*100)+'%';box.querySelector('.vcmin').textContent=eur(mn);box.querySelector('.vcmin').style.top=(Y(mn)/H*100)+'%';
     const head=(p,t)=>{const dv=p-base,pc=base?dv/base*100:0;cp.textContent=eur(p);cc.className='vcc num '+(dv>0?'up':dv<0?'down':'');cc.innerHTML=`${W14.arrow(dv)} ${esc(eurD(Math.abs(dv)))} (${esc(pct(pc))}) <span>${esc(t)}</span>`};
@@ -99,7 +99,7 @@ const VChart={
     const near=x=>{const t=t0+x*(t1-t0);let b=pts[0];for(const p of pts)if(Math.abs(p[0]-t)<Math.abs(b[0]-t))b=p;return b};
     const move=e=>{if(box._vc)box._vc.hover=true;const R=vb.getBoundingClientRect(),fx=clamp((e.clientX-R.left)/R.width,0,1);
       if(fc&&fx>Wd/W){const k=(fx-Wd/W)/(1-Wd/W),days=Math.max(1,Math.round(k*7)),m=last+(fMid-last)*k,l=last+(fLo-last)*k,h=last+(fHi-last)*k;vl.style.left=fx*100+'%';vd.style.left=fx*100+'%';vd.style.top=Y(m)/H*100+'%';vd.style.setProperty('--vc',fcol);vl.classList.remove('hidden');vd.classList.remove('hidden');
-        cp.textContent='≈ '+eur(m);cc.className='vcc num';cc.innerHTML=`<span style="margin:0">${esc(L(`verwachting over ${days} ${days>1?'dagen':'dag'} · waarschijnlijk tussen ${eur(l)} en ${eur(h)}`,`forecast in ${days} ${days>1?'days':'day'} · likely between ${eur(l)} and ${eur(h)}`))}</span>`;return}
+        cp.textContent=eur(m);cc.className='vcc num';cc.innerHTML=`<span style="margin:0">${esc(L(`AI-verwachting over ${days} ${days>1?'dagen':'dag'}`,`AI forecast in ${days} ${days>1?'days':'day'}`))}</span>`;return}
       vd.style.setProperty('--vc',col);const p=near(Wd?clamp(fx*W/Wd,0,1):fx),x=X(p[0])/W*100,y=Y(p[1])/H*100;
       vl.style.left=x+'%';vd.style.left=x+'%';vd.style.top=y+'%';vl.classList.remove('hidden');vd.classList.remove('hidden');head(p[1],p===pts[pts.length-1]?L('nu','now'):VC.fmtT(p[0],r))};
     vb.onpointermove=move;vb.onpointerdown=move;vb.onpointerleave=rest;vb.onpointerup=e=>{if(e.pointerType!=='mouse')rest()};vb.onpointercancel=rest;
@@ -111,9 +111,8 @@ const VChart={
   tick(box){const s=box&&box._vc;if(!s||s.hover||Date.now()-s.at<4000)return;const p=VC.live(s.a);if(p==null||p===s.last)return;const k=s.a.kind+':'+s.a.sym+':'+s.r,c=VC.cache[k];if(c)this.render(box,s.a,c.d,s.r)}
 };
 function v14DrawAdv(box,a,d){drawChart(box,a,d)}
-function vcFcText(a,f,last,lo,hi,mid){const e=f.exp,w=Math.abs(e)<1?L('ongeveer gelijk blijven','stay about the same'):e>0?(e<3?L('iets stijgen','rise a little'):L('stijgen','rise')):(e>-3?L('iets dalen','fall a little'):L('dalen','fall'));
-  return `<div class="vcfci">${ico('spark')}<div><b>${esc(L(`Vantis AI verwacht dat ${a.name} de komende 7 dagen waarschijnlijk zal ${w}.`,`Vantis AI expects ${a.name} to probably ${w} over the next 7 days.`))}</b>
-    <p>${esc(L(`Kans dat de prijs over 7 dagen hoger staat: ${Math.round(f.pUp)}%. Verwachte prijs rond ${eur(mid)}; met 80% zekerheid tussen ${eur(lo)} en ${eur(hi)}.`,`Chance the price is higher in 7 days: ${Math.round(f.pUp)}%. Expected price around ${eur(mid)}; with 80% certainty between ${eur(lo)} and ${eur(hi)}.`))}${f.hitRate!=null?' '+esc(L(`Getest op ${f.tested} eerdere momenten: ${Math.round(f.hitRate)}% keer de goede richting.`,`Tested on ${f.tested} earlier moments: right direction ${Math.round(f.hitRate)}% of the time.`)):''} <span class="faint">${L('Een verwachting, geen garantie.','A forecast, not a guarantee.')}</span></p></div></div>`}
+function vcFcText(a,f,last,lo,hi,mid){const up=mid>=last;
+  return `<div class="vcfci">${ico('spark')}<div><b>${esc(L(`Vantis AI: ${a.name} over 7 dagen op ${eur(mid)}`,`Vantis AI: ${a.name} at ${eur(mid)} in 7 days`))}</b> <span class="${up?'up':'down'}">(${esc(pct((mid/last-1)*100,1))})</span> <span class="faint">· ${L('verwachting, geen garantie','forecast, not a guarantee')}</span></div></div>`}
 
 /* Assetpagina: eigen grafiek, knop "Begrijp deze markt" */
 {const ah=Pages.asset.html,am=Pages.asset.mount,al=Pages.asset.live;

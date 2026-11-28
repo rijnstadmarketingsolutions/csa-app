@@ -1424,3 +1424,7 @@ html.i18nwait body{visibility:hidden}
 .status{gap:0}
 .ibtn .badge.pulse,.tst.big .tic{animation:none!important}
 .tst.big{animation:tslide .32s cubic-bezier(.2,.9,.3,1.2)!important}
+/* AI-verwachting: één lijn naar één prijs */
+.vcfd{position:absolute;right:6px;width:9px;height:9px;border-radius:50%;background:var(--vc);transform:translate(50%,-50%);box-shadow:0 0 0 3px var(--panel);pointer-events:none}
+.vcfp{position:absolute;right:16px;transform:translateY(-140%);font-size:12px;font-weight:700;background:color-mix(in srgb,var(--panel) 85%,transparent);padding:1px 5px;border-radius:3px;pointer-events:none;font-variant-numeric:tabular-nums}
+.vcfci{align-items:center}.vcfci b{font-size:14px}.vcfci .up{color:var(--up);font-weight:650}.vcfci .down{color:var(--down);font-weight:650}
