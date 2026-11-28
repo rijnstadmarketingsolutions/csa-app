@@ -43,7 +43,13 @@ export async function execTrade(env, uid, o, q, via, st) {
   if (!(price > 0)) throw new Error('Geen geldige koers.');
   if (o.side === 'buy') {
     eur = r2(o.eur != null ? o.eur : o.qty * price); if (!(eur >= 1)) throw new Error('Minimaal € 1.');
-    fee = r2(eur * FEE); if (eur + fee > cash + 1e-9) throw new Error(`Onvoldoende virtueel saldo: je hebt ${nl(cash)} euro, nodig is ${nl(eur + fee)} euro inclusief 0,25% kosten.`);
+    fee = r2(eur * FEE);
+    if (eur + fee > cash + 1e-9) { // staff (Founder, Senior Partner, Admin …) heeft onbeperkt oefengeld: automatisch bijstorten, als storting geboekt
+      const u = await env.DB.prepare('SELECT role FROM users WHERE id=?').bind(uid).first();
+      if (u && u.role) { const amt = Math.ceil((eur + fee - cash) / 1e6) * 1e6, now = Date.now(); cash += amt;
+        await env.DB.batch([env.DB.prepare('UPDATE paper SET cash=cash+?, start=COALESCE(start,?)+? WHERE user_id=?').bind(amt, START, amt, uid),
+          env.DB.prepare("INSERT INTO kv(key,val,ts) VALUES(?,json_array(json_object('t',?,'eur',?)),?) ON CONFLICT(key) DO UPDATE SET val=json_insert(kv.val,'$[#]',json_object('t',?,'eur',?)), ts=?").bind('pdep:' + uid, now, amt, now, now, amt, now)]); } }
+    if (eur + fee > cash + 1e-9) throw new Error(`Onvoldoende virtueel saldo: je hebt ${nl(cash)} euro, nodig is ${nl(eur + fee)} euro inclusief 0,25% kosten.`);
     qty = eur / price; h.qty += qty; h.cost += eur + fee; h.k = kind; cash -= eur + fee; H[o.sym] = h;
   } else {
     if (!h.qty) throw new Error(`Je hebt geen ${o.sym} in je oefenportefeuille.`);

@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <script>
-/* Wie al ingelogd is, of via een link naar een app-pagina komt (#handel, #nieuws …), gaat direct de app in. */
-(function(){try{var h=location.hash,t=localStorage.getItem('vantis.token'),pwa=window.matchMedia&&matchMedia('(display-mode: standalone)').matches;
-if((t&&t!=='null')||pwa||(h&&h.length>1&&h.indexOf('#l-')!==0)){location.replace('/app'+location.search+h)}}catch(e){}})();
+if(/\.workers\.dev$|^www\./.test(location.hostname))location.replace("https://vantiscrypto.com"+location.pathname+location.search+location.hash);
+/* De website blijft staan, ook als je ingelogd bent. Alleen de app op het beginscherm en links naar een app-pagina (#handel, #nieuws …) gaan direct de app in. */
+(function(){try{var h=location.hash,pwa=window.matchMedia&&matchMedia('(display-mode: standalone)').matches;
+if(pwa||(h&&h.length>1&&h.indexOf('#l-')!==0)){location.replace('/app'+location.search+h)}}catch(e){}})();
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Vantis: leer traden en zie wat de markt beweegt</title>
@@ -77,7 +78,7 @@ h1 span{display:block}@media (min-width:641px){h1 span{white-space:nowrap}}
 .livehd{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
 .livehd h2{font:650 16px/1.2 var(--body);margin:0;color:var(--text)}
 .livehd span{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:7px}
-.dot{width:7px;height:7px;border-radius:50%;background:var(--up);animation:pulse 2.4s ease-out infinite}
+.dot{display:none}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(61,220,151,.5)}80%,100%{box-shadow:0 0 0 9px rgba(61,220,151,0)}}
 .prices{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
 .pr{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--hair);font-variant-numeric:tabular-nums}
@@ -221,7 +222,7 @@ h2.big{font-family:var(--wide);font-stretch:115%;font-variation-settings:"wdth" 
       <p class="try"><a href="/app?start=try&lang=nl">Eerst rondkijken zonder account →</a></p>
     </div>
     <aside class="live" aria-labelledby="livet" aria-live="polite">
-      <div class="livehd"><h2 id="livet">Nu in de markt</h2><span><i class="dot" aria-hidden="true"></i><span id="livets">live</span></span></div>
+      <div class="livehd"><h2 id="livet">Nu in de markt</h2><span><span id="livets">live</span></span></div>
       <div class="prices" id="lprices">
         <div class="pr"><div class="skel" style="width:100%"></div></div><div class="pr"><div class="skel" style="width:100%"></div></div>
         <div class="pr"><div class="skel" style="width:100%"></div></div><div class="pr"><div class="skel" style="width:100%"></div></div>
@@ -246,12 +247,12 @@ h2.big{font-family:var(--wide);font-stretch:115%;font-variation-settings:"wdth" 
     <h2 class="big">Leer traden, stap voor stap</h2>
     <p class="intro">De Vantis Academy neemt je mee van je eerste aankoop tot risicobeheer, grafieken lezen en macro. Geen losse filmpjes, maar lessen die je meteen toepast op de echte markt, in dezelfde app waarin je handelt.</p>
     <dl class="acfacts">
-      <div><dt>33 lessen in zes leerpaden</dt><dd>Van beginner tot expert, elk afgesloten met een quiz en uitleg bij ieder antwoord.</dd></div>
+      <div><dt>41 lessen in zeven leerpaden</dt><dd>Van beginner tot expert, elk afgesloten met een quiz en uitleg bij ieder antwoord.</dd></div>
       <div><dt>Oefenen met echte koersen</dt><dd>Lees grafieken van echte munten en test je inschatting in de grafiekuitdaging.</dd></div>
       <div><dt>Opdrachten in de app</dt><dd>Elke les sluit aan op een stap in de app: je eerste koersalert, een stop-loss, je handelsplan.</dd></div>
       <div><dt>Niveaus en certificaten</dt><dd>Verdien XP, stijg in niveau en ontvang een certificaat voor elk afgerond leerpad.</dd></div>
     </dl>
-    <div class="shot wide"><img src="/landing/nl/academy-paden.webp" width="1600" height="1447" alt="De Vantis Academy: zes leerpaden van Starten met beleggen tot Voor gevorderden, met voortgang per pad" loading="lazy"></div>
+    <div class="shot wide"><img src="/landing/nl/academy-paden.webp" width="1600" height="1447" alt="De Vantis Academy: zeven leerpaden van Starten met beleggen tot Voor gevorderden, met voortgang per pad" loading="lazy"></div>
     <div class="acgrid">
       <figure><div class="shot"><img src="/landing/nl/academy-les.webp" width="1100" height="1449" alt="Een les over trends met een grafiek van Bitcoin en het 20- en 50-daags gemiddelde" loading="lazy"></div>
         <figcaption><b>Lessen met echte grafieken.</b> Bij de les over trends zie je de koers van Bitcoin met de gemiddelden waar het over gaat, live bijgewerkt.</figcaption></figure>
@@ -444,6 +445,12 @@ h2.big{font-family:var(--wide);font-stretch:115%;font-variation-settings:"wdth" 
   addEventListener('resize',function(){clearTimeout(setup.t);setup.t=setTimeout(setup,150)});
   setup();requestAnimationFrame(frame);
 })();
+</script>
+<script>
+/* ingelogd: knoppen tonen "Open de app" in plaats van inloggen/registreren */
+(function(){try{var t=localStorage.getItem('vantis.token');if(!t||t==='null')return;var nl=location.pathname.indexOf('/nl')===0,lab=nl?'Open de app':'Open the app';
+document.querySelectorAll('.acts a,.cta a').forEach(function(a){var h=a.getAttribute('href')||'';if(h.indexOf('/app')!==0)return;if(h.indexOf('start=')>=0&&a.closest('.acts')){a.remove();return}if(h.indexOf('start=try')>=0){a.parentNode.removeChild(a);return}a.textContent=lab;a.setAttribute('href',nl?'/app?lang=nl':'/app');if(a.closest('.acts'))a.className='btn pri sm'});
+document.querySelectorAll('.cta').forEach(function(c){var b=c.querySelectorAll('a');if(b.length>1)b[1].remove()});document.querySelectorAll('p.try').forEach(function(p){p.remove()})}catch(e){}})();
 </script>
 </body>
 </html>

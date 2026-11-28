@@ -24,7 +24,6 @@ const S={
     candles:{name:'Bitvavo historie',st:'wait',ts:0,kind:'Dagelijks + per uur',msg:'Nog niet geladen'},
     cc:{name:'CryptoCompare nieuws',st:'wait',ts:0,kind:'Elke 5 min',msg:'Nog niet geladen'},
     fh:{name:'Finnhub aandelen + nieuws',st:'off',ts:0,kind:'Realtime (VS, volgens provider)',msg:'Niet gekoppeld: geen API-sleutel'},
-    tv:{name:'TradingView widgets',st:'ok',ts:0,kind:'Grafieken, kalender, nieuws; aandelen kunnen vertraagd zijn',msg:'Laadt in de browser'}
   },
   market:{},senti:{},sentiLog:LS.get('sentilog',[]),sentiPrev:LS.get('sentiprev',{}),sentiCand:{},
   settings:Object.assign({},DEFAULT_SETTINGS,LS.get('settings',{})),

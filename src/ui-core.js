@@ -128,9 +128,8 @@ function bindStars(root){root.addEventListener('click',e=>{const b=e.target.clos
   $$(`[data-star="${s}"]`).forEach(x=>x.outerHTML=star(s));UI.toast({title:S.watch.includes(s)?`${s} staat op je watchlist`:`${s} verwijderd van je watchlist`})})}
 function newsDrawer(a){
   const sym=a.sym;loadCompanyNews(a).then(()=>{const b=$('#ndl');if(b)b.innerHTML=list()});
-  const list=()=>{const cl=S.clusters.filter(c=>c.assets.includes(sym)).slice(0,25);return cl.length?cl.map(c=>clusterRow(c,false)).join(''):`<div class="empty">Geen artikelen over ${esc(a.name)} in de gekoppelde nieuwsbronnen${S.src.cc.st!=='ok'&&S.src.fh.st!=='ok'?' (nieuwsbron niet bereikbaar)':''}. Bekijk hieronder de live TradingView-nieuwsfeed.</div>`};
-  drawer('Nieuws: '+a.name,`<p class="note" style="margin:12px 0">Artikelen die Vantis aan ${esc(a.name)} koppelt, ontdubbeld en gelabeld (feit, verwachting, gerucht, interpretatie of speculatie). Klik om het origineel te openen.</p><div id="ndl">${list()}</div><h3 style="margin:22px 0 10px">Live nieuwsfeed (TradingView)</h3><div class="tv" id="ntv" style="height:520px"></div>`,
-    b=>tv($('#ntv',b),'timeline',{feedMode:'symbol',symbol:tvSym(a),displayMode:'regular',width:'100%',height:520}));
+  const list=()=>{const cl=S.clusters.filter(c=>c.assets.includes(sym)).slice(0,25);return cl.length?cl.map(c=>clusterRow(c,false)).join(''):`<div class="empty">Geen artikelen over ${esc(a.name)} in de gekoppelde nieuwsbronnen${S.src.cc.st!=='ok'&&S.src.fh.st!=='ok'?' (nieuwsbron niet bereikbaar)':''}.</div>`};
+  drawer('Nieuws: '+a.name,`<p class="note" style="margin:12px 0">Artikelen die Vantis aan ${esc(a.name)} koppelt, ontdubbeld en gelabeld (feit, verwachting, gerucht, interpretatie of speculatie). Klik om het origineel te openen.</p><div id="ndl">${list()}</div>`);
 }
 
 /* ---------- zoeken ---------- */

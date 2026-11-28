@@ -12,7 +12,7 @@ const simple=()=>S.settings.mode==='new';
 const eurD=v=>v==null||!isFinite(v)?'—':Math.abs(v)>=1?'€ '+nlN(v,2):eur(v);
 const v14Migrate=()=>{if(S.settings.v14)return false;S.settings.v14=1;if(S.settings.mode!=='pro')S.settings.mode='new';saveSettings();return true};
 let mig14=v14Migrate();
-const LEVELS=[['new',['Helemaal nieuw','Totally new'],['Eenvoudige weergave: alles in gewone taal, minder cijfers en een rustig menu.','Simple view: everything in plain language, fewer numbers and a calm menu.']],
+const LEVELS=[['new',['Helemaal nieuw','Totally new'],['Rustig menu, minder cijfers, meer uitleg.','Calm menu, fewer numbers, more explanation.']],
   ['beginner',['Ik ken de basis','I know the basics'],['Alle functies, met uitleg bij moeilijke begrippen (tik op het i-teken).','All features, with explanations of difficult terms (tap the i icon).']],
   ['pro',['Ervaren','Experienced'],['Alle functies en cijfers, zonder extra uitleg.','All features and figures, without extra explanations.']]];
 
@@ -36,7 +36,7 @@ const W14={
 /* =====================================================================
    1. EIGEN KOERSGRAFIEK — rustig, één lijn, periodes eronder
    ===================================================================== */
-tvChart=function(){};   /* de TradingView-grafiek met alle tekenopties is vervangen */
+tvChart=function(){};tv=function(){};   /* TradingView is helemaal vervangen door eigen onderdelen */
 const VC={cache:{},hist:{},sel:{crypto:'1D',stock:'1M'},
   P:{crypto:[['1D','15m',96],['1W','1h',168],['1M','4h',180],['3M','1d',90],['1J','1d',365],['Max','1d',1440]],stock:[['1W',7],['1M',31],['3M',92],['1J',366],['5J',1830]]},
   lab:r=>r==='1J'?L('1J','1Y'):r==='5J'?L('5J','5Y'):r==='1D'?L('1D','1D'):r==='1W'?L('1W','1W'):r==='1M'?L('1M','1M'):r,
@@ -47,13 +47,15 @@ const VC={cache:{},hist:{},sel:{crypto:'1D',stock:'1M'},
     else{if(!this.hist[a.sym]){if(!Api.on)throw new Error('offline');this.hist[a.sym]=(await Api.call('/api/history?sym='+encodeURIComponent(a.sym))).d||[]}
       const days=this.P.stock.find(x=>x[0]===r)[1],cut=Date.now()-days*DAY;d=this.hist[a.sym].filter(x=>x[0]>=cut).map(x=>({t:x[0],c:x[1],h:x[1],l:x[1]}))}
     this.cache[k]={t:Date.now(),d};return d},
+  fc:{},
+  fcOf(a,cb){const k=a.sym,c=this.fc[k];if(c&&Date.now()-c.t<15*MIN)return c.f;if(!c||!c.busy){this.fc[k]={...(c||{}),busy:1,t:c?c.t:0};fetch((API_BASE||'')+'/api/ai/forecast?sym='+encodeURIComponent(k)).then(r=>r.ok?r.json():null).then(f=>{this.fc[k]={t:Date.now(),f:f&&f.range?f:null};if(f&&f.range)cb()}).catch(()=>{this.fc[k]={t:Date.now(),f:null}})}return c?c.f:null},
   fmtT(t,r){const o=r==='1D'?{weekday:'short',hour:'2-digit',minute:'2-digit'}:r==='1W'?{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}:{day:'numeric',month:'short',year:'numeric'};return new Date(t).toLocaleString(LOC(),o)}
 };
 function vcHTML(a){const P=VC.P[a.kind==='crypto'?'crypto':'stock'];const r=VC.sel[a.kind==='crypto'?'crypto':'stock'];
   return `<div class="vc" data-vc="${esc(a.sym)}"><div class="vch"><div class="vcp num" aria-live="polite">${a.price!=null?eur(VC.live(a)??a.price):'—'}</div><div class="vcc num"></div></div>
     <div class="vcbox" role="img" aria-label="${esc(L('Koersgrafiek van '+a.name,'Price chart of '+a.name))}"><div class="vcsvg">${skel(1,'h260')}</div><i class="vcl hidden"></i><b class="vcd hidden"></b><span class="vcmax"></span><span class="vcmin"></span></div>
-    <div class="vcfoot"><div class="vcr" role="tablist">${P.map(([k])=>`<button type="button" role="tab" data-vr="${k}" class="${k===r?'on':''}" aria-selected="${k===r}">${VC.lab(k)}</button>`).join('')}</div>${S.settings.mode==='pro'&&a.kind==='crypto'?`<button type="button" class="vcadvb" data-vadv aria-pressed="false">${L('Niveaus en gebeurtenissen','Levels and events')}</button>`:''}</div>
-    <div class="vcadv hidden"></div>
+    <div class="vcfoot"><div class="vcr" role="tablist">${P.map(([k])=>`<button type="button" role="tab" data-vr="${k}" class="${k===r?'on':''}" aria-selected="${k===r}">${VC.lab(k)}</button>`).join('')}</div><button type="button" class="vcadvb ${S.settings.vcfc!==false?'on':''}" data-vfc aria-pressed="${S.settings.vcfc!==false}">${ico('spark')}${L('AI-verwachting','AI forecast')}</button>${S.settings.mode==='pro'&&a.kind==='crypto'?`<button type="button" class="vcadvb" data-vadv aria-pressed="false">${L('Niveaus en gebeurtenissen','Levels and events')}</button>`:''}</div>
+    <div class="vcadv hidden"></div><div class="vcfc"></div>
     <div class="vcs"><div><small>${L('Hoogste in deze periode','Highest in this period')}</small><b class="num" data-vs="hi">—</b></div><div><small>${L('Laagste in deze periode','Lowest in this period')}</small><b class="num" data-vs="lo">—</b></div><div><small>${L('Prijs aan het begin','Price at the start')}</small><b class="num" data-vs="op">—</b></div></div>
     <div class="vcsrc src"></div></div>`}
 const VChart={
@@ -61,6 +63,7 @@ const VChart={
     const adv=box.querySelector('[data-vadv]'),av=box.querySelector('.vcadv');
     const advDraw=()=>{av.innerHTML=skel(1,'h300');const m={'1D':'24u','1W':'7d','1M':'30d'}[VC.sel.crypto]||'90d';chartData(a,m).then(d=>{if(av.isConnected)v14DrawAdv(av,a,d)}).catch(()=>{av.innerHTML=`<div class="vcmsg">${L('Kon niet laden.','Could not load.')}</div>`})};
     box.querySelector('.vcr').onclick=e=>{const b=e.target.closest('[data-vr]');if(!b)return;VC.sel[k]=b.dataset.vr;box.querySelectorAll('[data-vr]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-selected',x===b)});this.draw(box,a);if(adv&&adv.getAttribute('aria-pressed')==='true')advDraw()};
+    const vf=box.querySelector('[data-vfc]');if(vf)vf.onclick=()=>{S.settings.vcfc=S.settings.vcfc===false;saveSettings();vf.classList.toggle('on',S.settings.vcfc!==false);vf.setAttribute('aria-pressed',S.settings.vcfc!==false);const c=VC.cache[a.kind+':'+a.sym+':'+VC.sel[k]];if(c)this.render(box,a,c.d,VC.sel[k])};
     if(adv)adv.onclick=()=>{const on=adv.getAttribute('aria-pressed')!=='true';adv.setAttribute('aria-pressed',on);adv.classList.toggle('on',on);box.querySelector('.vcbox').classList.toggle('hidden',on);av.classList.toggle('hidden',!on);if(on)advDraw()};
     this.draw(box,a)},
   async draw(box,a){const k=a.kind==='crypto'?'crypto':'stock',r=VC.sel[k];box.dataset.r=r;const sv=box.querySelector('.vcsvg');
@@ -73,28 +76,44 @@ const VChart={
     const base=(r==='1D'&&a.kind==='crypto'&&a.ch24!=null&&live!=null)?live/(1+a.ch24/100):pts[0][1];
     const his=d.map(x=>x.h).concat(live!=null?[live]:[]).filter(isFinite),los=d.map(x=>x.l).concat(live!=null?[live]:[]).filter(isFinite);
     if(r==='1D'&&a.kind==='crypto'){if(a.high!=null)his.push(a.high);if(a.low!=null)los.push(a.low)}
-    const hi=Math.max(...his),lo=Math.min(...los),ps=pts.map(p=>p[1]),mx=Math.max(...ps,base),mn=Math.min(...ps,base),pad=(mx-mn)*.1||mx*.01||1;
-    const t0=pts[0][0],t1=pts[pts.length-1][0],W=1000,H=260,X=t=>(t-t0)/(t1-t0||1)*W,Y=v=>H-(v-(mn-pad))/((mx+pad)-(mn-pad))*H;
-    const last=pts[pts.length-1][1],up=last>=base,col=up?'var(--up)':'var(--down)';
+    const last=pts[pts.length-1][1];
+    /* AI-verwachting: de komende 7 dagen als stippellijn met bandbreedte, rechts in de grafiek */
+    const fc=S.settings.vcfc!==false?VC.fcOf(a,()=>{if(box.isConnected&&box.dataset.r===r)this.render(box,a,d,r)}):null;
+    const fLo=fc?last*(1+fc.range[0]/100):null,fHi=fc?last*(1+fc.range[1]/100):null,fMid=fc?last*(1+fc.exp/100):null;
+    const hi=Math.max(...his),lo=Math.min(...los),ps=pts.map(p=>p[1]),mx=Math.max(...ps,base,...(fc?[fHi]:[])),mn=Math.min(...ps,base,...(fc?[fLo]:[])),pad=(mx-mn)*.1||mx*.01||1;
+    const t0=pts[0][0],t1=pts[pts.length-1][0],W=1000,Wd=fc?W*.8:W,H=260,X=t=>(t-t0)/(t1-t0||1)*Wd,Y=v=>H-(v-(mn-pad))/((mx+pad)-(mn-pad))*H;
+    const up=last>=base,col=up?'var(--up)':'var(--down)';
     const path=pts.map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join(' ');const gid='vcg'+Math.random().toString(36).slice(2,7);
+    const fcol=fc?(fc.exp>=0?'var(--up)':'var(--down)'):'';
     sv.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
-      <line x1="0" x2="${W}" y1="${Y(base).toFixed(1)}" y2="${Y(base).toFixed(1)}" stroke="var(--ink3)" stroke-opacity=".55" stroke-dasharray="2 6" vector-effect="non-scaling-stroke"/>
-      <path d="${path} L${W} ${H} L0 ${H} Z" fill="url(#${gid})"/><path d="${path}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+      <line x1="0" x2="${Wd}" y1="${Y(base).toFixed(1)}" y2="${Y(base).toFixed(1)}" stroke="var(--ink3)" stroke-opacity=".55" stroke-dasharray="2 6" vector-effect="non-scaling-stroke"/>
+      <path d="${path} L${Wd} ${H} L0 ${H} Z" fill="url(#${gid})"/><path d="${path}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      ${fc?`<rect x="${Wd}" y="0" width="${W-Wd}" height="${H}" fill="var(--ink3)" fill-opacity=".05"/><line x1="${Wd}" x2="${Wd}" y1="0" y2="${H}" stroke="var(--ink3)" stroke-opacity=".5" stroke-dasharray="3 5" vector-effect="non-scaling-stroke"/>
+        <path d="M${Wd} ${Y(last).toFixed(1)} L${W} ${Y(fHi).toFixed(1)} L${W} ${Y(fLo).toFixed(1)} Z" fill="${fcol}" fill-opacity=".14"/>
+        <path d="M${Wd} ${Y(last).toFixed(1)} L${W} ${Y(fMid).toFixed(1)}" fill="none" stroke="${fcol}" stroke-width="2.2" stroke-dasharray="6 6" vector-effect="non-scaling-stroke"/>`:''}</svg>
+      ${fc?`<span class="vcfl">${L('AI-verwachting · 7 dagen →','AI forecast · 7 days →')}</span>`:''}`;
     const vb=box.querySelector('.vcbox'),vl=box.querySelector('.vcl'),vd=box.querySelector('.vcd'),cp=box.querySelector('.vcp'),cc=box.querySelector('.vcc');
     vd.style.setProperty('--vc',col);box.querySelector('.vcmax').textContent=eur(mx);box.querySelector('.vcmax').style.top=(Y(mx)/H*100)+'%';box.querySelector('.vcmin').textContent=eur(mn);box.querySelector('.vcmin').style.top=(Y(mn)/H*100)+'%';
     const head=(p,t)=>{const dv=p-base,pc=base?dv/base*100:0;cp.textContent=eur(p);cc.className='vcc num '+(dv>0?'up':dv<0?'down':'');cc.innerHTML=`${W14.arrow(dv)} ${esc(eurD(Math.abs(dv)))} (${esc(pct(pc))}) <span>${esc(t)}</span>`};
     const rest=()=>{if(box._vc)box._vc.hover=false;head(last,VC.word(r));vl.classList.add('hidden');vd.classList.add('hidden')};rest();
     const near=x=>{const t=t0+x*(t1-t0);let b=pts[0];for(const p of pts)if(Math.abs(p[0]-t)<Math.abs(b[0]-t))b=p;return b};
-    const move=e=>{if(box._vc)box._vc.hover=true;const R=vb.getBoundingClientRect(),f=clamp((e.clientX-R.left)/R.width,0,1),p=near(f),x=X(p[0])/W*100,y=Y(p[1])/H*100;
+    const move=e=>{if(box._vc)box._vc.hover=true;const R=vb.getBoundingClientRect(),fx=clamp((e.clientX-R.left)/R.width,0,1);
+      if(fc&&fx>Wd/W){const k=(fx-Wd/W)/(1-Wd/W),days=Math.max(1,Math.round(k*7)),m=last+(fMid-last)*k,l=last+(fLo-last)*k,h=last+(fHi-last)*k;vl.style.left=fx*100+'%';vd.style.left=fx*100+'%';vd.style.top=Y(m)/H*100+'%';vd.style.setProperty('--vc',fcol);vl.classList.remove('hidden');vd.classList.remove('hidden');
+        cp.textContent='≈ '+eur(m);cc.className='vcc num';cc.innerHTML=`<span style="margin:0">${esc(L(`verwachting over ${days} ${days>1?'dagen':'dag'} · waarschijnlijk tussen ${eur(l)} en ${eur(h)}`,`forecast in ${days} ${days>1?'days':'day'} · likely between ${eur(l)} and ${eur(h)}`))}</span>`;return}
+      vd.style.setProperty('--vc',col);const p=near(Wd?clamp(fx*W/Wd,0,1):fx),x=X(p[0])/W*100,y=Y(p[1])/H*100;
       vl.style.left=x+'%';vd.style.left=x+'%';vd.style.top=y+'%';vl.classList.remove('hidden');vd.classList.remove('hidden');head(p[1],p===pts[pts.length-1]?L('nu','now'):VC.fmtT(p[0],r))};
     vb.onpointermove=move;vb.onpointerdown=move;vb.onpointerleave=rest;vb.onpointerup=e=>{if(e.pointerType!=='mouse')rest()};vb.onpointercancel=rest;
     box.querySelector('[data-vs="hi"]').textContent=eur(hi);box.querySelector('[data-vs="lo"]').textContent=eur(lo);box.querySelector('[data-vs="op"]').textContent=eur(base);
+    const fb=box.querySelector('.vcfc');if(fb)fb.innerHTML=fc?vcFcText(a,fc,last,fLo,fHi,fMid):'';
     box.querySelector('.vcsrc').textContent=a.kind==='crypto'?L(`Bron: Bitvavo · koersen in euro · laatste punt is de actuele prijs (${hhmm(Date.now())})`,`Source: Bitvavo · prices in euros · last point is the current price (${hhmm(Date.now())})`):L('Slotkoersen per dag, omgerekend naar euro · laatste punt is de actuele prijs','Daily closing prices, converted to euros · last point is the current price');
     box._vc={a,r,pts,base,last,hover:false,at:Date.now()}},
   /* live bijwerken zonder opnieuw te laden: alleen het laatste punt */
   tick(box){const s=box&&box._vc;if(!s||s.hover||Date.now()-s.at<4000)return;const p=VC.live(s.a);if(p==null||p===s.last)return;const k=s.a.kind+':'+s.a.sym+':'+s.r,c=VC.cache[k];if(c)this.render(box,s.a,c.d,s.r)}
 };
 function v14DrawAdv(box,a,d){drawChart(box,a,d)}
+function vcFcText(a,f,last,lo,hi,mid){const e=f.exp,w=Math.abs(e)<1?L('ongeveer gelijk blijven','stay about the same'):e>0?(e<3?L('iets stijgen','rise a little'):L('stijgen','rise')):(e>-3?L('iets dalen','fall a little'):L('dalen','fall'));
+  return `<div class="vcfci">${ico('spark')}<div><b>${esc(L(`Vantis AI verwacht dat ${a.name} de komende 7 dagen waarschijnlijk zal ${w}.`,`Vantis AI expects ${a.name} to probably ${w} over the next 7 days.`))}</b>
+    <p>${esc(L(`Kans dat de prijs over 7 dagen hoger staat: ${Math.round(f.pUp)}%. Verwachte prijs rond ${eur(mid)}; met 80% zekerheid tussen ${eur(lo)} en ${eur(hi)}.`,`Chance the price is higher in 7 days: ${Math.round(f.pUp)}%. Expected price around ${eur(mid)}; with 80% certainty between ${eur(lo)} and ${eur(hi)}.`))}${f.hitRate!=null?' '+esc(L(`Getest op ${f.tested} eerdere momenten: ${Math.round(f.hitRate)}% keer de goede richting.`,`Tested on ${f.tested} earlier moments: right direction ${Math.round(f.hitRate)}% of the time.`)):''} <span class="faint">${L('Een verwachting, geen garantie.','A forecast, not a guarantee.')}</span></p></div></div>`}
 
 /* Assetpagina: eigen grafiek, knop "Begrijp deze markt" */
 {const ah=Pages.asset.html,am=Pages.asset.mount,al=Pages.asset.live;
@@ -150,7 +169,7 @@ function understand(a){if(!a)return;const m=a.m||{},ch=a.ch24,btc=S.crypto.get('
     sx(L('Welke kant gaat het op?','Which way is it heading?'),P(esc(t)),esc(L('Gaat de prijs over een langere tijd steeds hoger, dan heet dat een uptrend. Gaat hij steeds lager, dan is het een downtrend.','If the price keeps getting higher over a longer time, that is called an uptrend. If it keeps getting lower, it is a downtrend.')))}
   if(ch!=null){const w=whyMoving(a);sx(L('Waarom beweegt het?','Why is it moving?'),P(esc(w.summary))+`<p><a class="lnk" href="#waarom-${a.sym.toLowerCase()}">${L('Lees de hele uitleg met bronnen →','Read the full explanation with sources →')}</a></p>`)}
   sx(L('Wat betekent dit voor jou?','What does this mean for you?'),P(esc(L('Vantis geeft uitleg, geen advies. Wat er gisteren gebeurde, zegt weinig over wat er morgen gebeurt. Wil je oefenen? Koop en verkoop met oefengeld: er gaat geen echt geld om.','Vantis explains, it does not advise. What happened yesterday says little about what happens tomorrow. Want to practise? Buy and sell with practice money: no real money is involved.'))));
-  drawer(L(`${a.name} in gewone taal`,`${a.name} in plain language`),`<div class="u14w">${sec.join('')}<div class="u14b"><a class="btn" href="#leren-${isC?'basis':'aandelen'}">${ico('learn')}${L('Leer de basis','Learn the basics')}</a><button type="button" class="btn ghost" id="u14ai">${ico('spark')}${L('Vraag het Vantis AI','Ask Vantis AI')}</button></div><p class="src" style="margin-top:14px">${esc(L(`Berekend uit koersdata van ${isC?'Bitvavo':'de Vantis-server'} · ${hhmm(Date.now())}`,`Calculated from price data from ${isC?'Bitvavo':'the Vantis server'} · ${hhmm(Date.now())}`))}</p></div>`,b=>{
+  drawer(L(`${a.name} uitgelegd`,`${a.name} explained`),`<div class="u14w">${sec.join('')}<div class="u14b"><a class="btn" href="#leren-${isC?'basis':'aandelen'}">${ico('learn')}${L('Leer de basis','Learn the basics')}</a><button type="button" class="btn ghost" id="u14ai">${ico('spark')}${L('Vraag het Vantis AI','Ask Vantis AI')}</button></div><p class="src" style="margin-top:14px">${esc(L(`Berekend uit koersdata van ${isC?'Bitvavo':'de Vantis-server'} · ${hhmm(Date.now())}`,`Calculated from price data from ${isC?'Bitvavo':'the Vantis server'} · ${hhmm(Date.now())}`))}</p></div>`,b=>{
     const q=$('#u14ai',b);if(q)q.onclick=()=>{closeOverlay();if(typeof AI==='undefined')return;AI.open=true;AI.tab='chat';aiRender();aiAsk(L(`Leg in simpele woorden uit wat er nu met ${a.name} gebeurt.`,`Explain in simple words what is happening with ${a.name} right now.`))};
     b.querySelectorAll('a[href^="#"]').forEach(x=>x.addEventListener('click',()=>closeOverlay()))})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-und]');if(!b)return;e.preventDefault();e.stopPropagation();understand(getAsset(b.dataset.und))},true);
@@ -179,7 +198,7 @@ function v14More(){const tabs=$$('#tabbar a').map(a=>a.dataset.p);const L0=simpl
 const modeSeg=()=>`<div class="seg mode14" role="group" aria-label="${esc(L('Weergave','View'))}"><button type="button" data-mode14="new" class="${simple()?'on':''}">${L('Eenvoudig','Simple')}</button><button type="button" data-mode14="full" class="${simple()?'':'on'}">${L('Uitgebreid','Full')}</button></div>`;
 function bindModeSeg(root){root.querySelectorAll('[data-mode14]').forEach(b=>b.onclick=e=>{e.stopPropagation();setMode14(b.dataset.mode14==='new'?'new':(S.settings.mode==='pro'?'pro':'beginner'))})}
 function setMode14(m){if(S.settings.mode===m)return;S.settings.mode=m;saveSettings();try{Sync.schedule()}catch(e){}closeOverlay();v14Nav();v14Top();UI.route();
-  UI.toast({title:m==='new'?L('Eenvoudige weergave staat aan','Simple view is on'):L('Uitgebreide weergave staat aan','Full view is on'),body:m==='new'?L('Alles in gewone taal, met een rustig menu.','Everything in plain language, with a calm menu.'):L('Alle functies en cijfers zijn zichtbaar.','All features and figures are visible.')})}
+  UI.toast({title:m==='new'?L('Eenvoudige weergave staat aan','Simple view is on'):L('Uitgebreide weergave staat aan','Full view is on'),body:m==='new'?L('Rustig menu en minder cijfers.','Calm menu and fewer numbers.'):L('Alle functies en cijfers zijn zichtbaar.','All features and figures are visible.')})}
 function v14Top(){let w=$('#mode14top');if(!w){const r=$('.tb-right');if(!r)return;r.insertAdjacentHTML('afterbegin','<span id="mode14top"></span>');w=$('#mode14top')}w.innerHTML=modeSeg();bindModeSeg(w);
   /* Vantis AI in de bovenbalk in plaats van een zwevende knop die inhoud bedekt */
   if(!$('#ai14top')&&typeof AI!=='undefined'){const bell=$('#bell');if(bell)bell.insertAdjacentHTML('beforebegin',`<button class="ai14top" id="ai14top" aria-label="Vantis AI">${ico('spark')}<span>Vantis AI</span></button>`);const b=$('#ai14top');if(b)b.onclick=()=>{AI.open=!AI.open;aiRender()}}}
@@ -208,13 +227,13 @@ const steps14=()=>{const d=(()=>{try{return Object.keys(AC.done()).length>0}catc
     [S.watch.length>=3,L('Kies wat je wilt volgen','Choose what to follow'),L('Zet drie munten of aandelen op je lijst.','Put three coins or stocks on your list.'),'#markten','star'],
     [tr,L('Doe een oefenaankoop','Make a practice purchase'),L('Met € 10.000 oefengeld, zonder risico.','With € 10.000 in practice money, without risk.'),'#handel','trade'],
     [ai,L('Stel een vraag aan Vantis AI','Ask Vantis AI a question'),L('Bijvoorbeeld: wat betekent volume?','For example: what does volume mean?'),'ai','spark']]};
-const ovHTML14=()=>`<div class="phead"><div><div class="kicker">${new Date().toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'})} · <span class="dot live" style="display:inline-block"></span> live</div><h1>${greet()}${uname()?', '+esc(uname()):''}</h1><p>${L('Zo staat de markt ervoor, in gewone taal.','Here is how the market is doing, in plain language.')}</p></div></div>
+const ovHTML14=()=>`<div class="phead"><div><div class="kicker">${new Date().toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'})}</div><h1>${greet()}${uname()?', '+esc(uname()):''}</h1><p>${L('Zo staat de markt ervoor.','Here is how the market is doing.')}</p></div></div>
   <section class="card today14" id="s14t">${waitBox()}</section>
   <section class="card start14 hidden" id="s14s"></section>
   <div class="grid g2" style="margin-top:16px"><div class="card flush"><div class="pick14" id="s14p"></div><div id="s14c"></div></div>
     <div class="card"><div class="chead"><h2>${L('Populaire munten','Popular coins')}</h2><a class="lnk" href="#markten">${L('Alle munten →','All coins →')}</a></div><div id="s14l"></div></div></div>
   <div class="grid g2" style="margin-top:16px"><div class="card"><div class="chead"><h2>${L('Opvallend vandaag','Notable today')}</h2></div><div id="s14m"></div></div>
-    <div class="card"><div class="chead"><h2>${L('Wat moet ik hiermee?','What should I do with this?')}</h2></div><p class="muted" style="margin-top:0">${L('Niets, als je dat niet wilt. Koersen gaan altijd op en neer; dat hoort bij beleggen. Vantis laat zien wat er gebeurt en waarom, zodat je het leert begrijpen. Oefenen doe je met oefengeld, zonder risico.','Nothing, if you don\'t want to. Prices always go up and down; that is part of investing. Vantis shows what is happening and why, so you learn to understand it. You practise with practice money, without risk.')}</p><div class="ik14a"><a class="btn sm" href="#leren">${ico('learn')}${L('Naar de lessen','Go to the lessons')}</a><a class="btn sm ghost" href="#handel">${ico('trade')}${L('Oefenen','Practise')}</a></div></div></div>
+    <div class="card"><div class="chead"><h2>${L('Wat moet ik hiermee?','What should I do with this?')}</h2></div><p class="muted" style="margin-top:0">${L('Niets, als je niet wilt. Koersen gaan altijd op en neer. Wil je leren hoe het werkt? Volg een les of oefen met nepgeld.','Nothing, if you don\'t want to. Prices always go up and down. Want to learn how it works? Take a lesson or practise with pretend money.')}</p><div class="ik14a"><a class="btn sm" href="#leren">${ico('learn')}${L('Naar de lessen','Go to the lessons')}</a><a class="btn sm ghost" href="#handel">${ico('trade')}${L('Oefenen','Practise')}</a></div></div></div>
   <p class="disc">${L('Vantis geeft uitleg en marktinformatie, geen financieel advies. Beleggen brengt risico\'s met zich mee; je kunt (een deel van) je inleg verliezen.','Vantis provides explanations and market information, not financial advice. Investing involves risk; you can lose some or all of your money.')}</p>`;
 function ovMount14(el){
   const pk=$('#s14p',el);const coins=[['BTC','Bitcoin'],['ETH','Ethereum'],['SOL','Solana']];pk.innerHTML=`<div class="seg">${coins.map(([c,n])=>`<button type="button" data-c14="${c}" class="${SOV.coin===c?'on':''}">${n}</button>`).join('')}</div>`;
@@ -248,7 +267,7 @@ function ovLive14(el,kind){const btc=S.crypto.get('BTC'),mk=S.market;const t=$('
 const SMK={q:'',n:40};
 {const mh=Pages.markten.html,mm=Pages.markten.mount,ml=Pages.markten.live;
   Pages.markten.html=function(arg){if(!simple())return mh.call(this,arg);const st=arg==='aandelen';
-    return `<div class="phead"><div><h1>${L('Markten','Markets')}</h1><p>${st?L('Aandelen van grote bedrijven. Een aandeel is een klein stukje van een bedrijf.','Shares of large companies. A share is a small piece of a company.'):L('Alle munten die je kunt volgen, met de prijs in euro en wat er in de afgelopen 24 uur gebeurde. Tik op "Uitleg" voor een uitleg in gewone taal.','All coins you can follow, with the price in euros and what happened in the past 24 hours. Tap "Explain" for an explanation in plain language.')}</p></div></div>
+    return `<div class="phead"><div><h1>${L('Markten','Markets')}</h1><p>${st?L('Aandelen van grote bedrijven. Een aandeel is een klein stukje van een bedrijf.','Shares of large companies. A share is a small piece of a company.'):L('Prijzen in euro en wat er de afgelopen 24 uur gebeurde.','Prices in euros and what happened in the past 24 hours.')}</p></div></div>
       <div class="mk14t"><div class="seg"><a class="${st?'':'on'}" href="#markten">${L('Crypto','Crypto')}</a><a class="${st?'on':''}" href="#markten-aandelen">${L('Aandelen','Stocks')}</a></div><input class="inp" id="mk14q" placeholder="${esc(L('Zoek op naam, bijv. Bitcoin','Search by name, e.g. Bitcoin'))}" value="${esc(SMK.q)}" autocomplete="off"></div>
       <div class="card flush"><div id="mk14l"></div></div>`};
   Pages.markten.mount=function(el,arg){if(!simple())return mm&&mm.call(this,el,arg);const q=$('#mk14q',el);q.oninput=()=>{SMK.q=q.value;this.live(el,arg,'calc')};
@@ -290,8 +309,8 @@ function why3(a,w){const m=a.m||{},ch=a.ch24,isC=a.kind==='crypto',mk=S.market,b
   unsure.push(esc(L('Twee dingen die tegelijk gebeuren, hoeven niet met elkaar te maken te hebben.','Two things happening at the same time are not necessarily related.')));
   return {facts,causes,checks,unsure}}
 function why3HTML(a,w){const r=why3(a,w);
-  return `<div class="why14"><div class="card"><div class="chead"><h2>${ico('check')}${L('Wat de data laat zien','What the data shows')}</h2><span class="src">${L('Gemeten, geen mening','Measured, not an opinion')}</span></div><ul>${r.facts.map(f=>`<li>${esc(f)}</li>`).join('')}</ul></div>
-    <div class="card"><div class="chead"><h2>${ico('why')}${L('Mogelijke oorzaken','Possible causes')}</h2><span class="src">${L('Hoe sterk het bewijs is','How strong the evidence is')}</span></div>${r.causes.length?r.causes.map(c=>`<div class="c14"><span class="tag ${c.sh>=.5?'up':''}">${esc(c.lvl)}</span><div><b>${esc(c.k)}</b><p>${esc(c.d)}</p></div></div>`).join(''):`<p class="muted" style="margin:0">${L('Geen oorzaak aangetoond.','No cause shown.')}</p>`}
+  return `<div class="why14"><div class="card"><div class="chead"><h2>${ico('check')}${L('Wat de data laat zien','What the data shows')}</h2><span class="src">${L('Gemeten','Measured')}</span></div><ul>${r.facts.map(f=>`<li>${esc(f)}</li>`).join('')}</ul></div>
+    <div class="card"><div class="chead"><h2>${ico('why')}${L('Mogelijke oorzaken','Possible causes')}</h2><span class="src">${''}</span></div>${r.causes.length?r.causes.map(c=>`<div class="c14"><span class="tag ${c.sh>=.5?'up':''}">${esc(c.lvl)}</span><div><b>${esc(c.k)}</b><p>${esc(c.d)}</p></div></div>`).join(''):`<p class="muted" style="margin:0">${L('Geen oorzaak aangetoond.','No cause shown.')}</p>`}
       ${r.checks.length?`<h3 class="h14">${L('Verklaart het nieuws de beweging?','Does the news explain the move?')}</h3>${r.checks.map(c=>`<div class="c14"><span class="tag ${c.ok?'':'down'}">${c.ok?L('Kan','Could be'):L('Waarschijnlijk niet','Probably not')}</span><div><b>${esc(c.t)}</b>${c.src?`<small class="src"> · ${esc(c.src)}</small>`:''}<p>${esc(c.v)}</p></div></div>`).join('')}`:''}</div>
     <div class="card"><div class="chead"><h2>${ico('info')}${L('Wat niet zeker is','What is not certain')}</h2></div><ul>${r.unsure.map(f=>`<li>${f}</li>`).join('')}</ul></div></div>`}
 {const wl=Pages.waarom.live;Pages.waarom.live=function(el,arg,kind){const had=$('#wbody',el)&&$('#wbody',el).dataset.f;wl.call(this,el,arg,kind);if(had&&kind!=='calc')return;const b=$('#wbody',el);if(!b||!this.a||!this.w||$('.why14',b))return;
@@ -358,3 +377,108 @@ PLANF.ultimate=[L('Alles van Elite','Everything in Elite'),L('Ultimate-lounge in
 PLANF.black=[L('Alles van Ultimate','Everything in Ultimate'),L('1-op-1 coaching','1-on-1 coaching'),L('Onbeperkt Vantis AI','Unlimited Vantis AI'),L('Vantis Black-rol in Discord','Vantis Black role in Discord')];
 {const ph=Pages.premium.html;Pages.premium.html=function(){return ph.call(this).replace(/Leer traden met de Vantis Academy vanaf Plus, haal certificaten met Pro, krijg begeleiding met Elite en 1-op-1 coaching met Ultimate\./,L('Leer traden met de Vantis Academy vanaf Plus, haal certificaten met Pro en krijg begeleiding met Elite.','Learn to trade with the Vantis Academy from Plus, earn certificates with Pro and get guidance with Elite.'))}
   const pl=Pages.premium.live;Pages.premium.live=function(el,a,k){pl.call(this,el,a,k);const bc=$('.blackcard',el);if(bc&&!$('.coach14',el))bc.insertAdjacentHTML('afterend',`<div class="card coach14"><div><b>${L('1-op-1 coaching','1-on-1 coaching')}</b><p class="muted" style="margin:4px 0 0">${L('Persoonlijke sessies met een coach zitten niet in een abonnement. Die boek je los; de prijs volgt.','Personal sessions with a coach are not part of a subscription. You book them separately; pricing to follow.')}</p></div></div>`)}}
+
+/* =====================================================================
+   10. AANDELEN-HEATMAP (eigen, i.p.v. TradingView)
+   ===================================================================== */
+{const ls=liveStocks;liveStocks=function(el,kind){ls(el,kind);const h=$('#sheat14',el);if(!h)return;const A=[...S.stocks.values()].filter(a=>a.price!=null&&a.ch24!=null);
+  if(!A.length){h.innerHTML=`<div class="empty">${L('Aandelenkoersen laden…','Loading stock prices…')}</div>`;return}
+  const by={};for(const a of A)(by[a.sector]=by[a.sector]||[]).push(a);
+  h.innerHTML=Object.entries(by).map(([sec,L1])=>`<div class="sh14g"><small>${esc(sec)}</small><div>${L1.sort((x,y)=>Math.abs(y.ch24)-Math.abs(x.ch24)).map(a=>{const c=clamp(a.ch24/4,-1,1);return `<a href="#asset-${a.sym.toLowerCase()}" style="--h:${c>=0?'var(--up)':'var(--down)'};--o:${(.15+Math.abs(c)*.65).toFixed(2)}" title="${esc(a.name)}"><b>${esc(a.sym)}</b><span>${esc(pct(a.ch24,1))}</span></a>`}).join('')}</div></div>`).join('')}}
+
+/* =====================================================================
+   11. PAGINA'S DUIDELIJKER: impact, radar, nieuws, track record, meldingen, instellingen
+   ===================================================================== */
+const LV14=s=>s>=80?[L('Zeer grote invloed','Very big impact'),4]:s>=60?[L('Grote invloed','Big impact'),3]:s>=40?[L('Gemiddelde invloed','Medium impact'),2]:[L('Kleine invloed','Small impact'),1];
+const lvBadge=s=>{const [t,n]=LV14(s);return `<span class="lv14 x${n}" title="${esc(L('Impact Score','Impact Score'))} ${s}/100"><i></i><i></i><i></i><i></i><b>${esc(t)}</b></span>`};
+const dirTxt=d=>d>0?`<span class="d14 up">▲ ${L('Mogelijk omhoog','Possibly up')}</span>`:d<0?`<span class="d14 down">▼ ${L('Mogelijk omlaag','Possibly down')}</span>`:`<span class="d14">• ${L('Richting onduidelijk','Direction unclear')}</span>`;
+const achip=(s,d)=>{const a=getAsset(s);return a?`<a class="ach14 ${d>0?'up':d<0?'down':''}" href="#asset-${s.toLowerCase()}">${d>0?'▲ ':d<0?'▼ ':''}${esc(a.name)}</a>`:`<span class="ach14">${esc(s)}</span>`};
+function plainEv(e){const a=getAsset((e.assets||[])[0]);if(a&&/handelsvolume/i.test(e.title)&&a.m&&a.m.volRatio)return L(`Er wordt ${nlN(a.m.volRatio,1)}× zoveel ${a.name} gekocht en verkocht als normaal. Dat betekent: veel mensen doen nu iets met ${a.name}.`,`${nlN(a.m.volRatio,1)}× as much ${a.name} is being bought and sold as usual. That means: lots of people are acting on ${a.name} right now.`);
+  if(a&&a.ch24!=null&&e.type!=='news'){const v=a.m&&a.m.volRatio>1.5?' '+L(`Er wordt ${nlN(a.m.volRatio,1)}× zoveel gehandeld als normaal.`,`Trading is ${nlN(a.m.volRatio,1)}× the usual amount.`):'';return L(`${a.name} is in 24 uur ${W14.move(a.ch24)} (${pct(a.ch24,1)}). ${W14.normal(a)||''}`,`${a.name} has ${W14.move(a.ch24)} in 24 hours (${pct(a.ch24,1)}). ${W14.normal(a)||''}`)+v}return e.what||''}
+
+/* Impact & alerts */
+const IMP14F={f:'all'};
+{const P=Pages.impact,h0=P.html,m0=P.mount,l0=P.live;
+  P.html=function(a){if(!simple())return h0.call(this,a);return `<div class="phead"><div><h1>${L('Impact','Impact')}</h1><p>${L('Gebeurtenissen die de markt kunnen bewegen. Bovenaan wat het meest uitmaakt.','Events that can move the market. What matters most is at the top.')}</p></div></div>
+    <div class="chips" id="imp14f" style="margin-bottom:14px">${[['all',L('Alles','All')],['big',L('Alleen grote','Big only')],['mine',L('Mijn lijst','My list')]].map(([k,l])=>`<button class="chip ${IMP14F.f===k?'on':''}" data-f="${k}">${l}</button>`).join('')}</div>
+    <div id="imp14"></div>
+    <details class="adv14"><summary>${L('Hoe werkt de Impact Score?','How does the Impact Score work?')}</summary><div class="adv14b"><ul class="ul14"><li>${L('Elke gebeurtenis krijgt een score van 0 tot 100: hoe groot de invloed op de markt kan zijn.','Every event gets a score from 0 to 100: how big the influence on the market could be.')}</li><li>${L('De score zegt níet of de koers stijgt of daalt. Dat staat er los bij ("mogelijk omhoog/omlaag").','The score does not say whether the price goes up or down. That is shown separately ("possibly up/down").')}</li><li>${L('Tik op "Waarom deze score?" om te zien hoe de score is opgebouwd.','Tap "Why this score?" to see how the score is built up.')}</li></ul></div></details>`};
+  P.mount=function(el,a){if(!simple())return m0.call(this,el,a);$('#imp14f',el).onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;IMP14F.f=b.dataset.f;$$('#imp14f .chip',el).forEach(x=>x.classList.toggle('on',x===b));this.live(el,a,'calc')};S.unread=0;LS.set('unread',0);UI.badge()};
+  P.live=function(el,a,k){if(!simple())return l0.call(this,el,a,k);const box=$('#imp14',el);if(!box||(k!=='calc'&&box.dataset.f))return;box.dataset.f=1;
+    let E=[...S.events.values()];if(IMP14F.f==='big')E=E.filter(e=>e.score>=60);if(IMP14F.f==='mine')E=E.filter(e=>(e.assets||[]).some(s=>S.watch.includes(s)));
+    const seen=new Set();E=E.sort((x,y)=>y.score-x.score||y.first-x.first).filter(e=>{const k2=(e.assets||[])[0];if(e.type!=='news'&&k2&&seen.has(k2))return false;if(e.type!=='news')seen.add(k2);return true});
+    box.innerHTML=E.length?E.slice(0,30).map(e=>`<article class="ev14">${lvBadge(e.score)}<div class="ev14b"><b class="ev14t">${esc(e.title)}</b><p>${esc(plainEv(e))}</p><div class="ev14m">${dirTxt(e.dir)}${(e.assets||[]).length?`<span class="faint">${L('Raakt','Affects')}:</span>${(e.assets||[]).slice(0,5).map(s=>achip(s,e.dir)).join('')}`:''}</div>
+      <div class="ev14a"><button type="button" class="ws14b" data-ws="${esc(e.id)}">${ico('info')}${L('Waarom deze score?','Why this score?')}</button>${(e.assets||[])[0]&&getAsset(e.assets[0])?`<a class="lnk" href="#waarom-${e.assets[0].toLowerCase()}">${L('Waarom beweegt het?','Why is it moving?')} →</a>`:''}</div></div></article>`).join(''):`<div class="empty">${S.crypto.size?L('Nu niets bijzonders. Een rustige markt geeft weinig meldingen.','Nothing special right now. A calm market gives few alerts.'):waitBox()}</div>`}}
+
+/* Event Radar */
+{const P=Pages.radar,h0=P.html,m0=P.mount,l0=P.live;
+  P.html=function(a){if(!simple())return h0.call(this,a);return `<div class="phead"><div><h1>${L('Agenda','Calendar')}</h1><p>${L('Belangrijke cijfers en besluiten die de markt kunnen bewegen.','Important figures and decisions that can move the market.')}</p></div></div><div id="rd14"></div>`};
+  P.mount=function(el,a){if(!simple())return m0.call(this,el,a);el.addEventListener('click',e=>{const b=e.target.closest('[data-r14]');if(!b)return;const id=b.dataset.r14,set=new Set(S.rem[id]||[]);set.has(60)?set.delete(60):set.add(60);S.rem[id]=[...set];LS.set('rem',S.rem);Sync.schedule();this.live(el,a,'calc');UI.toast({title:set.has(60)?L('Je krijgt 1 uur van tevoren een melding','You will get a notification 1 hour before'):L('Herinnering verwijderd','Reminder removed')})})};
+  P.live=function(el,a,k){if(!simple())return l0.call(this,el,a,k);const box=$('#rd14',el);if(!box)return;if(k==='calc'||!box.dataset.f){box.dataset.f=1;const U=Radar.upcoming();
+    box.innerHTML=U.length?U.map(e=>{const T=ETYPE[e.type]||{assets:[],why:'',l:''},I=Radar.imp(e),d=new Date(e.t),on=(S.rem[e.id]||[]).includes(60);
+      return `<article class="ev14 rd14"><div class="rd14d"><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString(LOC(),{month:'short'}))}</small><small>${hhmm(e.t)}</small></div><div class="ev14b"><b class="ev14t">${esc(e.title)}</b>${lvBadge(I.score)}<p>${esc(T.why)}</p>
+        <div class="ev14m"><span class="faint">${L('Raakt vooral','Mainly affects')}:</span>${(e.sym?[e.sym,...T.assets]:T.assets).slice(0,5).map(s=>achip(s,0)).join('')}<span class="cd14" data-cd="${e.t}">${countdown(e.t)}</span></div>
+        <div class="ev14a"><button type="button" class="btn sm ${on?'':'ghost'}" data-r14="${esc(e.id)}">${ico('bell')}${on?L('Herinnering staat aan','Reminder is on'):L('Herinner me 1 uur vooraf','Remind me 1 hour before')}</button><a class="lnk" href="${gcal(e)}" target="_blank" rel="noopener">${L('Zet in Google Agenda','Add to Google Calendar')} ↗</a></div></div></article>`}).join(''):`<div class="empty">${L('Geen grote gebeurtenissen in de komende tijd.','No big events coming up.')}</div>`}
+    $$('[data-cd]',el).forEach(c=>c.textContent=countdown(+c.dataset.cd))}}
+
+/* Nieuws: bij elk bericht welke munt of welk aandeel het raakt, welke kant op en hoe groot */
+const newsScore=c=>{const ev=[...S.events.values()].find(e=>e.cl===c||(e.type==='news'&&e.title===c.title));if(ev)return ev.score;return clamp(Math.round(20+(c.sources.size-1)*15+(['macro','regulation','security','etf'].includes(c.cat)?20:0)+Math.abs(c.tone||0)*20),10,75)};
+{const cr=clusterRow;clusterRow=function(c,compact){const h=cr(c,compact);const as=c.assets.filter(x=>x!=='__macro'),d=c.tone>.2?1:c.tone<-.2?-1:0;
+  const line=`<div class="nimp14">${lvBadge(newsScore(c))}<span class="faint">${as.length?L('op','on'):''}</span>${as.length?as.slice(0,5).map(s=>achip(s,d)).join(''):`<span class="ach14">${c.assets.includes('__macro')?L('de hele markt','the whole market'):L('geen specifieke munt','no specific coin')}</span>`}${d?`<span class="d14 ${d>0?'up':'down'}">${d>0?L('mogelijk positief','possibly positive'):L('mogelijk negatief','possibly negative')}</span>`:''}</div>`;
+  return h.replace(/<\/article>$/,line+'</article>')}}
+
+/* Track record: eerst in gewone woorden wat het betekent */
+{const P=Pages.trackrecord,l0=P.live,h0=P.html;
+  P.html=function(a){const h=h0.call(this,a);return simple()?h.replace(/<h1>[^<]*<\/h1><p>[\s\S]*?<\/p>/,`<h1>${L('Klopt de Impact Score?','Is the Impact Score right?')}</h1><p>${L('Vantis kijkt terug: wat deed de koers nadat er iets opvallends gebeurde?','Vantis looks back: what did the price do after something notable happened?')}</p>`):h};
+  P.live=function(el,a,k){l0.call(this,el,a,k);if(k!=='calc')return;const b=$('#trbody',el),d=TR.data;if(!b||!d||$('.tr14',b))return;const B=d.buckets||[];
+    const agg=L1=>{const n=L1.reduce((s,x)=>s+(x.n||0),0);if(!n)return null;const w=f=>L1.reduce((s,x)=>s+(x[f]||0)*(x.n||0),0)/n;return {n,abs:w('absNext'),rel:w('absNextRel'),cont:w('cont1')}};
+    const hiB=agg(B.filter(x=>/60|80/.test(x.label)))||agg(B.filter(x=>/40/.test(x.label))),loB=agg(B.filter(x=>/</.test(x.label)));
+    const card=`<div class="card tr14"><div class="tr14n"><b>${d.events}</b><small>${L('eerdere momenten getest','earlier moments tested')}</small></div><ul class="ul14">
+      ${hiB?`<li>${esc(L(`Na een melding met een hoge score bewoog de koers de dag erna gemiddeld ${nlN(hiB.abs,1)}%: ${nlN(hiB.rel,1)}× zoveel als op een gewone dag.`,`After an alert with a high score, the price moved ${nlN(hiB.abs,1)}% on average the next day: ${nlN(hiB.rel,1)}× as much as on an ordinary day.`))}</li>`:''}
+      ${loB?`<li>${esc(L(`Bij een lage score was dat ${nlN(loB.abs,1)}%.`,`With a low score that was ${nlN(loB.abs,1)}%.`))}</li>`:''}
+      ${hiB&&hiB.cont!=null?`<li>${esc(L(`De beweging ging in ${Math.round(hiB.cont*100)}% van de gevallen dezelfde kant op door.`,`The move continued in the same direction ${Math.round(hiB.cont*100)}% of the time.`))}</li>`:''}
+      <li><b>${L('Wat betekent dit?','What does this mean?')}</b> ${esc(L('Een hoge score betekent vooral: er komt meer beweging. Niet of de koers omhoog of omlaag gaat.','A high score mainly means: more movement is coming. Not whether the price goes up or down.'))}</li></ul></div>`;
+    if(simple())b.innerHTML=card+`<details class="adv14"><summary>${L('Alle cijfers','All figures')}</summary><div class="adv14b">${b.innerHTML}</div></details>`;else b.insertAdjacentHTML('afterbegin',card)}}
+
+/* Meldingen: duidelijk wat wat is; kleine meldingen ingeklapt */
+const NC14K={alert:[L('Koersalert','Price alert'),L('Jouw eigen alarm op een prijs.','Your own alarm on a price.'),'alarm'],impact:[L('Opvallende beweging','Notable move'),L('Een munt of aandeel beweegt veel meer dan normaal.','A coin or stock moves much more than usual.'),'impact'],reminder:[L('Herinnering','Reminder'),L('Een belangrijke gebeurtenis komt eraan.','An important event is coming up.'),'cal'],briefing:[L('Ochtendbriefing','Morning briefing'),L('Elke ochtend om 08:00 de markt in het kort.','The market in short, every morning at 08:00.'),'sun'],senti:[L('Stemming','Mood'),L('De stemming in de markt is omgeslagen.','The mood in the market has changed.'),'why']};
+{const P=Pages.meldingen,h0=P.html,l0=P.live;
+  P.html=function(a){let h=h0.call(this,a);if(!simple())return h;
+    h=h.replace(/<p>Alles wat Vantis je meldde[^<]*<\/p>/,`<p>${L('Wat Vantis je heeft laten weten. Belangrijk staat bovenaan.','What Vantis has told you. Important items are at the top.')}</p>`);
+    h=h.replace(/<div class="chips" id="ncf"[\s\S]*?<\/div>/,`<div class="ncx14">${Object.values(NC14K).slice(0,4).map(([t,d,i])=>`<span>${ico(i)}<b>${esc(t)}</b><small>${esc(d)}</small></span>`).join('')}</div><div class="chips" id="ncf" style="margin:12px 0 6px">${[['all',L('Alles','All')],['unread',L('Ongelezen','Unread')],['alert',L('Mijn koersalerts','My price alerts')]].map(([k,l])=>`<button class="chip ${NC.f===k?'on':''}" data-f="${k}">${l}</button>`).join('')}</div>`);
+    return h};
+  P.live=function(el,a,k){l0.call(this,el,a,k);if(!simple()||k!=='calc')return;const box=$('#nclist',el);if(!box)return;let I=NC.items();const f=NC.f;if(f==='unread')I=I.filter(x=>!NC.read.has(x.id));else if(f!=='all')I=I.filter(x=>x.cat===f);if(!I.length)return;
+    const gk=x=>{const m=String(x.url||'').match(/(?:asset|waarom)-([a-z0-9]+)/i);return x.cat==='impact'&&m?m[1]+'|'+dayLabel(x.t):x.id};const G=new Map();for(const x of I){const k2=gk(x);if(!G.has(k2))G.set(k2,{...x,more:0});else{const g=G.get(k2);g.more++;if((x.score||0)>(g.score||0))Object.assign(g,{...x,more:g.more})}}I=[...G.values()];
+    const imp=x=>x.cat!=='impact'&&x.cat!=='senti'&&x.cat!=='test'||(x.score||0)>=70;const big=I.filter(imp),small=I.filter(x=>!imp(x));
+    const row=x=>{const K=NC14K[x.cat]||NC14K.impact,un=!NC.read.has(x.id);return `<a class="nci nci14 ${un?'unread':''}" href="${esc(UI.link(x.url||'impact'))}" data-nid="${esc(x.id)}"><span class="ncic">${ico(K[2])}</span><span><small class="nck14">${esc(K[0])}${x.score?' · '+esc(LV14(x.score)[0].toLowerCase()):''}</small><b>${esc(x.title)}</b><span class="src"><span>${esc(dayLabel(x.t))}</span> · ${hhmm(x.t)}${x.more?' · '+esc(L(`+${x.more} over dezelfde munt`,`+${x.more} about the same coin`)):''}</span></span></a>`};
+    box.innerHTML=(big.length?big.slice(0,40).map(row).join(''):`<div class="empty">${L('Geen belangrijke meldingen.','No important notifications.')}</div>`)+(small.length?`<details class="adv14" style="margin-top:12px"><summary>${esc(L(`Kleinere meldingen (${small.length})`,`Smaller notifications (${small.length})`))}<small>${L('Bewegingen met een lagere impact','Moves with a lower impact')}</small></summary><div class="adv14b">${small.slice(0,80).map(row).join('')}</div></details>`:'')}}
+
+/* Instellingen in tabbladen */
+const SET14={tab:'account'};
+const SET14T=[['account',L('Account','Account')],['meld',L('Meldingen','Notifications')],['look',L('Weergave','Display')],['more',L('Meer','More')]];
+const SET14M={'Account en beveiliging':'account','Abonnement':'account','Meldingen':'meld','Meldingen in de app':'meld','Discord en e-mail':'meld','Hoeveel uitleg wil je?':'look','Weergave':'look','Stijl':'look','Taal · Language':'look'};
+{const P=Pages.instellingen,m0=P.mount;P.mount=function(el,a){m0.call(this,el,a);const group=()=>{const ph=$('.phead',el);if(!ph)return;let bar=$('.tabs14',el),wrap=$('.stw14',el);
+    if(!bar){ph.insertAdjacentHTML('afterend',`<div class="seg tabs14" role="tablist">${SET14T.map(([k,l])=>`<button type="button" role="tab" data-st="${k}" class="${SET14.tab===k?'on':''}">${esc(l)}</button>`).join('')}</div><div class="stw14">${SET14T.map(([k])=>`<div class="stp14 ${SET14.tab===k?'':'hidden'}" data-sp="${k}"></div>`).join('')}</div>`);bar=$('.tabs14',el);wrap=$('.stw14',el);
+      bar.onclick=e=>{const b=e.target.closest('[data-st]');if(!b)return;SET14.tab=b.dataset.st;$$('[data-st]',bar).forEach(x=>x.classList.toggle('on',x===b));$$('[data-sp]',wrap).forEach(p=>p.classList.toggle('hidden',p.dataset.sp!==SET14.tab))}}
+    $$('.card',el).filter(c=>!c.closest('.stw14')&&!c.parentElement.closest('.card')).forEach(c=>{const t=(c.querySelector('h2')||{}).textContent||'';const k=SET14M[t.trim()]||'more';$(`[data-sp="${k}"]`,wrap).appendChild(c);
+      if(t.trim()==='Weergave')$$('.set',c).forEach(r=>{if(/Ervaring/.test(r.textContent))r.remove()})});
+    $$('.grid',el).forEach(g=>{if(!g.closest('.stw14')&&!g.querySelector('.card'))g.remove()})};
+  group();setTimeout(group,700);setTimeout(group,2000)}}
+
+/* =====================================================================
+   12. ACADEMY: praktijkopdrachten met aandelen en crypto (met oefengeld)
+   ===================================================================== */
+{const P=()=>PT.P||{},H=()=>P().holdings||{},stocks=()=>Object.entries(H()).filter(([,h])=>h.k==='stock').map(([s])=>s),tr=()=>P().trades||[],od=()=>P().orders||[];
+  AC_TASKS.push(
+    {id:'p_stock1',t:L('Koop je eerste aandeel','Buy your first stock'),d:L('Koop met oefengeld voor € 100 aan een aandeel, bijvoorbeeld Apple.','Buy € 100 of a stock with practice money, for example Apple.'),go:'#asset-aapl',test:()=>tr().some(t=>t.side==='buy'&&(t.kind==='stock'||(getAsset(t.sym)||{}).kind==='stock'))},
+    {id:'p_crypto1',t:L('Koop je eerste crypto','Buy your first crypto'),d:L('Koop met oefengeld voor € 50 aan Bitcoin.','Buy € 50 of Bitcoin with practice money.'),go:'#asset-btc',test:()=>tr().some(t=>t.side==='buy'&&(t.kind||'crypto')==='crypto'&&(getAsset(t.sym)||{}).kind!=='stock')},
+    {id:'p_spread',t:L('Spreid over drie sectoren','Diversify across three sectors'),d:L('Heb tegelijk aandelen uit drie verschillende sectoren in je oefenportefeuille.','Hold stocks from three different sectors at the same time in your practice portfolio.'),go:'#markten-aandelen',test:()=>new Set(stocks().map(s=>(getAsset(s)||{}).sector).filter(Boolean)).size>=3},
+    {id:'p_etf',t:L('Koop een ETF','Buy an ETF'),d:L('Koop SPY of QQQ: in één keer honderden bedrijven.','Buy SPY or QQQ: hundreds of companies in one go.'),go:'#asset-spy',test:()=>tr().some(t=>t.side==='buy'&&['SPY','QQQ','DIA','IWM'].includes(t.sym))},
+    {id:'p_limit',t:L('Plaats een limietorder op een aandeel','Place a limit order on a stock'),d:L('Koop alleen als de prijs zakt naar jouw bedrag.','Only buy when the price drops to your amount.'),go:'#asset-nvda',test:()=>od().some(o=>o.type==='limit'&&(o.kind==='stock'||(getAsset(o.sym)||{}).kind==='stock'))},
+    {id:'p_stoploss',t:L('Zet een stop-loss op een aandeel','Set a stop-loss on a stock'),d:L('Begrens je verlies, ook als je niet kijkt.','Limit your loss, even when you are not watching.'),go:'#handel',test:()=>od().some(o=>(o.type==='stop'||o.type==='trail'||o.oco)&&(o.kind==='stock'||(getAsset(o.sym)||{}).kind==='stock'))},
+    {id:'p_profit',t:L('Neem winst op een positie','Take profit on a position'),d:L('Verkoop (een deel van) een positie die in de plus staat.','Sell (part of) a position that is in profit.'),go:'#handel',test:()=>tr().some(t=>t.side==='sell'&&t.pnl>0)});
+  /* praktijkopdrachten hebben oefendata nodig: laad die als de Academy opent */
+  const lm=Pages.leren.mount;Pages.leren.mount=function(el,a){const r=lm&&lm.call(this,el,a);if(!PT.P)PT.load().then(()=>{if(UI.cur==='leren'&&UI.el===el&&AC.tab==='opdrachten')UI.route()});return r}}
+
+/* geen knipperende of pulserende 'live'-bolletjes */
+{const oh=Pages.overzicht.html;Pages.overzicht.html=function(a){return oh.call(this,a).replace(/ · <span class="dot live"[^>]*><\/span> live/g,'')}}

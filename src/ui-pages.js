@@ -90,7 +90,7 @@ function evRow(e){const T=ETYPE[e.type],I=Radar.imp(e);return `<div class="ev"><
 const MK={f:'all',sort:'volQ',asc:false,q:'',all:false,sf:'Alle'};
 Pages.markten={
   title:a=>a==='aandelen'?'Aandelen':'Markten',
-  html:arg=>{const st=arg==='aandelen';return `<div class="phead"><div><h1>Markten</h1><p>${st?'Amerikaanse en Europese aandelen. Koersen VS via Finnhub (indien gekoppeld), grafieken en Europese koersen via TradingView.':'Alle EUR-markten van Bitvavo, realtime. Diepte-analyse (7d, volume, volatiliteit, sentiment) voor de top-'+CFG.DEEP+' op volume.'}</p></div>
+  html:arg=>{const st=arg==='aandelen';return `<div class="phead"><div><h1>Markten</h1><p>${st?'Amerikaanse en Europese aandelen, met koersen in euro en hoe ze er vandaag voor staan.':'Alle EUR-markten van Bitvavo, realtime. Diepte-analyse (7d, volume, volatiliteit, sentiment) voor de top-'+CFG.DEEP+' op volume.'}</p></div>
     <div class="chips"><a class="chip ${st?'':'on'}" href="#markten" style="display:inline-grid;place-items:center;text-decoration:none">Crypto</a><a class="chip ${st?'on':''}" href="#aandelen" style="display:inline-grid;place-items:center;text-decoration:none">Aandelen</a></div></div>
     ${st?stocksHTML():`<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-bottom:12px"><div class="chips" id="mf">${[['all','Alles'],['watch','Watchlist'],['up','Stijgers'],['down','Dalers'],['vol','Volumepieken'],['new','Overige markten']].map(([k,l])=>`<button class="chip ${MK.f===k?'on':''}" data-f="${k}">${l}</button>`).join('')}</div>
     <input class="inp" id="mq" placeholder="Filter op naam of symbool" style="max-width:260px;height:36px;font-size:15px" value="${esc(MK.q)}"></div>
@@ -120,20 +120,16 @@ Pages.markten={
   }
 };
 function stocksHTML(){const k=!!S.settings.fhKey;return `
-  ${k?'':`<div class="callout" style="margin-bottom:16px"><b>Aandelenkoersen in Vantis:</b> koppel een gratis Finnhub-sleutel bij <a href="#instellingen">Instellingen</a> voor live VS-koersen, sectorsentiment, bedrijfsnieuws en kwartaalcijfers. Grafieken, heatmap en Europese koersen werken nu al via TradingView.</div>`}
   <div class="grid g2"><div class="card flush"><div class="chead" style="padding:16px 16px 0"><h2>Aandelen</h2><div class="chips" id="sf">${['Alle','Technologie','AI & chips','Financieel','Energie','Crypto-gerelateerd','Europa'].map(s=>`<button class="chip ${MK.sf===s?'on':''}" data-sf="${s}">${s}</button>`).join('')}</div></div><div class="tw"><table class="stack"><thead><tr><th style="width:44px"></th><th>Aandeel</th><th class="n">Koers</th><th class="n">Dag</th><th class="n hide-s">Dagrange</th><th>Sentiment</th><th></th></tr></thead><tbody id="st"></tbody></table></div></div>
-  <div class="grid" style="align-content:start"><div class="card"><div class="chead"><h2>Sectoren vandaag</h2><span class="src">${k?'Sector-ETF\'s via Finnhub':'Niet gekoppeld'}</span></div><div id="sect"></div></div>
-  <div class="card"><div class="chead"><h3>Technische rating S&P 500</h3><span class="src">TradingView</span></div><div class="tv" id="tvta" style="height:340px;border:0"></div></div></div></div>
-  <div class="card" style="margin-top:16px"><div class="chead"><h2>Heatmap S&P 500</h2><span class="src">TradingView · kan vertraagd zijn</span></div><div class="tv xl" id="tvhm" style="border:0"></div></div>`}
+  <div class="grid" style="align-content:start"><div class="card"><div class="chead"><h2>Sectoren vandaag</h2><span class="src">Sector-ETF's · vandaag</span></div><div id="sect"></div></div></div></div>
+  <div class="card" style="margin-top:16px"><div class="chead"><h2>Aandelen vandaag</h2><span class="src">Groen = gestegen, rood = gedaald · tik voor details</span></div><div id="sheat14" class="sheat14"></div></div>`}
 function mountStocks(el){
   $('#sf',el).onclick=e=>{const b=e.target.closest('[data-sf]');if(!b)return;MK.sf=b.dataset.sf;$$('#sf .chip',el).forEach(x=>x.classList.toggle('on',x===b));liveStocks(el,'calc')};
   $('#st',el).onclick=e=>{if(e.target.closest('[data-star]'))return;const tr=e.target.closest('tr[data-s]');if(tr)location.hash='#asset-'+tr.dataset.s.toLowerCase()};
-  tv($('#tvta',el),'technical-analysis',{interval:'1D',width:'100%',height:340,symbol:'AMEX:SPY',showIntervalTabs:true,displayMode:'single'});
-  tv($('#tvhm',el),'stock-heatmap',{exchanges:[],dataSource:'SPX500',grouping:'sector',blockSize:'market_cap_basic',blockColor:'change',hasTopBar:false,isDataSetEnabled:false,isZoomEnabled:true,hasSymbolTooltip:true,width:'100%',height:'100%'});
 }
 function liveStocks(el,kind){
   let L=[...S.stocks.values()];if(MK.sf==='Europa')L=L.filter(a=>!a.fh);else if(MK.sf!=='Alle')L=L.filter(a=>a.sector===MK.sf||(MK.sf==='AI & chips'&&a.sector==='AI & software'));
-  $('#st',el).innerHTML=L.map(a=>`<tr data-s="${a.sym}"><td data-l="">${star(a.sym)}</td><td data-l="Aandeel">${an(a)}</td><td class="n" data-l="Koers">${a.price!=null?money(a,a.price):`<span class="faint" style="font-size:12px">${a.fh?'Koppel data':'Via grafiek'}</span>`}</td><td class="n ${cls(a.ch24)}" data-l="Dag">${pct(a.ch24)}</td><td class="n hide-s" data-l="Range">${a.low?money(a,a.low)+' – '+money(a,a.high):'—'}</td><td data-l="Sentiment">${a.price!=null?senti(a.s):'<span class="faint" style="font-size:12px">—</span>'}</td><td data-l="Koop" class="n qb"><button class="qbuy" data-qbuy="${a.sym}" aria-label="Koop ${esc(a.name)}">Koop</button></td></tr>`).join('');
+  $('#st',el).innerHTML=L.map(a=>`<tr data-s="${a.sym}"><td data-l="">${star(a.sym)}</td><td data-l="Aandeel">${an(a)}</td><td class="n" data-l="Koers">${a.price!=null?money(a,a.price):`<span class="faint" style="font-size:12px">Laden…</span>`}</td><td class="n ${cls(a.ch24)}" data-l="Dag">${pct(a.ch24)}</td><td class="n hide-s" data-l="Range">${a.low?money(a,a.low)+' – '+money(a,a.high):'—'}</td><td data-l="Sentiment">${a.price!=null?senti(a.s):'<span class="faint" style="font-size:12px">—</span>'}</td><td data-l="Koop" class="n qb"><button class="qbuy" data-qbuy="${a.sym}" aria-label="Koop ${esc(a.name)}">Koop</button></td></tr>`).join('');
   const sec=ETFS.map(([s,n,t])=>({s,n,t,q:ETFQ.get(s)})).filter(x=>x.q);
   $('#sect',el).innerHTML=sec.length?`<div class="bars">${sec.map(x=>`<div class="bar"><span>${esc(x.n)} <span class="faint">${x.s}</span></span><span class="tr" style="position:relative"><i style="position:absolute;height:100%;${x.q.dp>=0?'left:50%':'right:50%'};width:${clamp(Math.abs(x.q.dp)/3*50,1,50)}%;background:var(--${x.q.dp>=0?'up':'down'})"></i></span><span class="v ${cls(x.q.dp)}">${pct(x.q.dp,1)}</span></div>`).join('')}</div>`:`<div class="empty">Sectorsentiment verschijnt zodra aandelendata gekoppeld is.</div>`;
 }
@@ -165,7 +161,7 @@ Pages.asset={
     $('#dsrc',el).innerHTML=srcLine(a);
     const nN=S.clusters.filter(c=>c.assets.includes(a.sym)).length;$('#ncount',el).textContent=nN?`(${nN})`:'';
     const cells=a.kind==='crypto'?[['24u hoog',eur(a.high)],['24u laag',eur(a.low)],['Volume 24u',big(a.volQ)],[gl('volx','Volume vs 30d'),m.volRatio?nlN(m.volRatio,1)+'×':'—'],['7 dagen',`<span class="${cls(m.ch7)}">${pct(m.ch7)}</span>`],['30 dagen',`<span class="${cls(m.ch30)}">${pct(m.ch30)}</span>`],[gl('vol','Volatiliteit'),m.vol?nlN(m.vol,1)+'% /dag':'—'],[gl('rsi','RSI (14d)'),m.rsi!=null?nlN(m.rsi,0):'—'],[gl('sma','20d gemiddelde'),eur(m.sma20)],[gl('range','30d bereik'),m.lo30?eur(m.lo30)+' – '+eur(m.hi30):'—'],[gl('corr','Correlatie BTC'),m.corr!=null?nlN(m.corr,2):'—'],['Rang (volume)',a.rank?'#'+a.rank:'—'],...(S.settings.mode==='pro'?[[gl('beta','Beta t.o.v. BTC'),m.beta!=null?nlN(m.beta,2):'—'],[gl('z','Z-score 24u'),m.z24!=null?nlN(m.z24,2):'—'],['Dagrange vs normaal',m.rangeRatio?nlN(m.rangeRatio,1)+'×':'—'],['Afstand 20d gem.',pct(m.devSma)]]:[])]
-      :[['Dag hoog',money(a,a.high)],['Dag laag',money(a,a.low)],['Opening',money(a,a.open)],['Vorige slot',money(a,a.prev)],['Sector',esc(a.sector)],['Beurs',esc(a.tv.split(':')[0])],['Valuta',a.cur],['Databron',a.fh?(a.price!=null?'Finnhub':'Niet gekoppeld'):'TradingView']];
+      :[['Dag hoog',money(a,a.high)],['Dag laag',money(a,a.low)],['Opening',money(a,a.open)],['Vorige slot',money(a,a.prev)],['Sector',esc(a.sector)],['Beurs',esc(a.tv.split(':')[0])],['Valuta',a.cur],['Databron',a.price!=null?(a.fh&&S.settings.fhKey?'Finnhub':'Yahoo Finance'):'Laden…']];
     $('#dm',el).innerHTML=cells.map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('');
     if(kind==='calc'||!$('#ds',el).dataset.f){$('#ds',el).dataset.f=1;
       const s=a.s;$('#ds',el).innerHTML=s?`<div class="sgauge">${gauge(s.score,{w:230,sw:16})}<div class="sl">${esc(s.l)}</div><div class="src">score ${s.score>0?'+':''}${Math.round(s.score)} op een schaal van −100 tot +100</div></div><ul class="why-list">${s.reasons.map(r=>`<li class="${r.v>0.05?'up':r.v<-0.05?'down':''}"><i></i>${esc(r.t)}</li>`).join('')}</ul>`:`<div class="empty">${a.kind==='stock'&&!S.settings.fhKey?'Koppel aandelendata om sentiment te berekenen.':a.deep||a.kind==='stock'?'Data laden…':'Analyse laden…'}</div>`;
@@ -248,10 +244,9 @@ Pages.impact={
 /* ---------------- EVENT RADAR ---------------- */
 Pages.radar={
   title:()=>'Event Radar',
-  html:()=>`<div class="phead"><div><h1>Economic Event Radar</h1><button class="btn ghost" data-ics="all" style="float:right;margin-left:12px">${ico('cal')}Alles naar mijn agenda</button><p>De belangrijkste publicaties en besluiten met Vantis Impact Score, uitleg en herinneringen. Datums gecontroleerd bij de officiële bron; de volledige kalender met verwachte, vorige en werkelijke waarden staat rechts.</p></div></div>
-  <div class="grid g2"><div class="card"><div class="chead"><h2>Belangrijkste gebeurtenissen</h2><span class="src">Tijden in jouw tijdzone</span></div><div id="rlist"></div></div>
-  <div class="card"><div class="chead"><h2>Volledige economische kalender</h2><span class="src">Live via TradingView · verwacht / vorige / werkelijk</span></div><div class="tv xl" id="tvcal" style="border:0;height:900px"></div></div></div>`,
-  mount(el){tv($('#tvcal',el),'events',{width:'100%',height:'100%',importanceFilter:'0,1',countryFilter:'us,eu,de,nl,gb,jp,cn'});
+  html:()=>`<div class="phead"><div><h1>Economic Event Radar</h1><button class="btn ghost" data-ics="all" style="float:right;margin-left:12px">${ico('cal')}Alles naar mijn agenda</button><p>Belangrijke cijfers en besluiten die de markt kunnen bewegen, met wat ze betekenen en een herinnering als je wilt.</p></div></div>
+  <div class="card"><div class="chead"><h2>Belangrijkste gebeurtenissen</h2><span class="src">Tijden in jouw tijdzone</span></div><div id="rlist"></div></div>`,
+  mount(el){
     $('#rlist',el).onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const [id,off]=b.dataset.r.split('|');const set=new Set(S.rem[id]||[]);set.has(+off)?set.delete(+off):set.add(+off);S.rem[id]=[...set];LS.set('rem',S.rem);Sync.schedule();b.classList.toggle('on');
       if(set.has(+off)&&'Notification' in window&&Notification.permission==='default'&&S.settings.browser)Notification.requestPermission();
       UI.toast({title:set.has(+off)?`Herinnering ingesteld (${b.textContent} vooraf)`:'Herinnering verwijderd'})}},
@@ -260,7 +255,7 @@ Pages.radar={
       const L=Radar.upcoming();
       $('#rlist',el).innerHTML=L.map(e=>{const T=ETYPE[e.type],I=Radar.imp(e),set=S.rem[e.id]||[];return `<div class="ev"><div class="when">${new Date(e.t).toLocaleDateString('nl-NL',{day:'numeric',month:'short'})}<small>${hhmm(e.t)}<br>${esc(e.reg)}</small></div>
       <div><div class="ttl">${esc(e.title)}</div><div class="meta"><span class="tag ${I.score>=70?'navy':''}">Impact ${I.score}/100</span><span class="tag">${T.l}</span><span class="cd" data-cd="${e.t}">${countdown(e.t)}</span></div>
-      <p><b style="color:var(--ink)">Verwacht / vorige:</b> ${e.exp?esc(e.exp):'zie live kalender'}${e.act?` · <b style="color:var(--ink)">Werkelijk:</b> ${esc(e.act)}`:''}</p>
+      <p><b style="color:var(--ink)">Verwacht / vorige:</b> ${e.exp?esc(e.exp):'nog niet bekend'}${e.act?` · <b style="color:var(--ink)">Werkelijk:</b> ${esc(e.act)}`:''}</p>
       <p>${esc(T.why)}</p><p><b style="color:var(--ink)">Relevante assets:</b> ${esc((e.sym?[e.sym,...T.assets]:T.assets).join(', ')||e.sym)} · Bron: ${e.url?`<a href="${e.url}" target="_blank" rel="noopener">${esc(e.src)}</a>`:esc(e.src)}</p>
       <div class="rem" style="margin-top:10px" aria-label="Herinneringen">${[[1440,'24 uur'],[60,'1 uur'],[15,'15 min']].map(([o,l])=>`<button class="${set.includes(o)?'on':''}" data-r="${e.id}|${o}">${l}</button>`).join('')}<button data-ics="${e.id}" title="Agendabestand (.ics) voor Apple, Outlook en Google">${ico('cal','style="width:14px;height:14px;vertical-align:-2px"')} Agenda</button><a class="remlink" href="${gcal(e)}" target="_blank" rel="noopener">Google Agenda ↗</a></div></div></div>`}).join('')+(S.settings.fhKey?'':`<p class="note" style="margin-top:14px">Kwartaalcijfers van grote bedrijven verschijnen hier zodra aandelendata (Finnhub) gekoppeld is.</p>`);
     }
@@ -301,17 +296,15 @@ Pages.nieuws={
   title:()=>'Nieuws',
   html:()=>`<div class="phead"><div><h1>Nieuws</h1><p>Berichten uit meerdere bronnen, ontdubbeld tot één cluster per gebeurtenis, met labels voor type (feit, verwachting, gerucht, interpretatie, speculatie), toon en betrokken assets.</p></div></div>
   <div class="chips" id="nf" style="margin-bottom:14px">${[['all','Alles'],['watch','Watchlist'],['crypto','Crypto'],['macro','Macro'],['regulation','Regelgeving'],['security','Beveiliging'],['etf','ETF'],['earnings','Bedrijfscijfers'],['geo','Geopolitiek']].map(([v,l])=>`<button class="chip ${NF.c===v?'on':''}" data-c="${v}">${l}</button>`).join('')}</div>
-  <div class="grid g2"><div class="card"><div class="chead"><h2>Geclusterd nieuws</h2><span class="src" id="nsrc"></span></div><div id="nlist"></div></div>
-  <div class="card"><div class="chead"><h2>Live feed</h2><div class="chips" id="ntab"><button class="chip on" data-m="crypto">Crypto</button><button class="chip" data-m="stock">Aandelen</button></div></div><div class="tv" id="ntv" style="height:820px;border:0"></div></div></div>`,
+  <div class="card"><div class="chead"><h2>Geclusterd nieuws</h2><span class="src" id="nsrc"></span></div><div id="nlist"></div></div>`,
   mount(el){$('#nf',el).onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;NF.c=b.dataset.c;$$('#nf .chip',el).forEach(x=>x.classList.toggle('on',x===b));this.live(el,null,'calc')};
-    const feed=m=>tv($('#ntv',el),'timeline',{feedMode:'market',market:m,displayMode:'regular',width:'100%',height:'100%'});feed('crypto');
-    $('#ntab',el).onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;$$('#ntab .chip',el).forEach(x=>x.classList.toggle('on',x===b));feed(b.dataset.m)}},
+  },
   live(el,arg,kind){if(kind!=='calc'&&$('#nlist',el).dataset.f)return;$('#nlist',el).dataset.f=1;
     let L=S.clusters;const c=NF.c;
     if(c==='watch')L=L.filter(x=>x.assets.some(a=>S.watch.includes(a)));else if(c==='crypto')L=L.filter(x=>x.assets.some(a=>S.crypto.has(a))||x.items.some(i=>i.feed==='CryptoCompare'));else if(c!=='all')L=L.filter(x=>x.cat===c);
     const raw=S.clusters.reduce((s,x)=>s+x.items.length,0);
     $('#nsrc',el).textContent=`${raw} berichten → ${S.clusters.length} clusters`;
-    $('#nlist',el).innerHTML=L.length?L.slice(0,50).map(x=>clusterRow(x)).join(''):`<div class="empty">${S.src.cc.st==='err'&&S.src.fh.st!=='ok'?'Nieuwsbronnen nu niet bereikbaar: '+esc(S.src.cc.msg)+'. De live feed rechts werkt via TradingView.':'Geen berichten voor dit filter.'}</div>`;
+    $('#nlist',el).innerHTML=L.length?L.slice(0,50).map(x=>clusterRow(x)).join(''):`<div class="empty">${S.src.cc.st==='err'&&S.src.fh.st!=='ok'?'Nieuwsbronnen nu niet bereikbaar: '+esc(S.src.cc.msg)+'.':'Geen berichten voor dit filter.'}</div>`;
   }
 };
 
@@ -354,7 +347,7 @@ Pages.instellingen={
     <div class="card"><div class="chead"><h2>Koppelingen</h2><span class="lockbadge">Fase 2</span></div>
       ${[['Bankrekening koppelen','Saldo en stortingen via een gelicenseerde PSD2-partner.'],['Beleggen in Vantis','Crypto en aandelen kopen en verkopen in de app. Vereist een MiCA-vergunning (AFM) of een gelicenseerde partner, KYC en bewaring van tegoeden.'],['Autopilot','Belegt automatisch binnen jouw risicoprofiel. Vereist vergunning voor vermogensbeheer en uitgebreide toetsing.']].map(([t,d])=>`<div class="set lock"><div><b>${t}</b><p>${d}</p></div><span class="tag warn">Gepland</span></div>`).join('')}
       <p class="note">Bewust nog niet actief: eerst bouwt Vantis het intelligence-platform; geldzaken komen pas met de juiste vergunningen en partners.</p></div>
-    <div class="card"><div class="chead"><h2>Over Vantis</h2></div><p class="note" style="margin:0">Vantis · prototype ${new Date().getFullYear()}. Koersen: Bitvavo (crypto, realtime), Finnhub (VS-aandelen, optioneel), TradingView (grafieken, kalender, heatmap; aandelen kunnen vertraagd zijn). Nieuws: CryptoCompare, Finnhub, TradingView. Vantis geeft geen financieel advies.</p></div>
+    <div class="card"><div class="chead"><h2>Over Vantis</h2></div><p class="note" style="margin:0">Vantis · prototype ${new Date().getFullYear()}. Koersen: Bitvavo (crypto, realtime), Yahoo Finance (aandelen, tot 15 minuten vertraagd). Grafieken: eigen Vantis-grafiek. Vantis geeft geen financieel advies.</p></div>
     </div></div>`},
   mount(el){
     const s=S.settings,save=()=>{saveSettings();};

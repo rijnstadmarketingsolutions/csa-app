@@ -14,6 +14,7 @@ html=f'''<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>if(/\\.workers\\.dev$|^www\\./.test(location.hostname))location.replace("https://vantiscrypto.com"+location.pathname+location.search+location.hash)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Vantis</title>
 <script>try{{var R0=document.documentElement,st0=JSON.parse(localStorage.getItem("vantis.settings")||"{{}}"),lq=(location.search.match(/[?&]lang=(en|nl)/)||[])[1];if(lq&&st0.lang!==lq){{st0.lang=lq;localStorage.setItem("vantis.settings",JSON.stringify(st0))}}if(st0.lang!=="nl"){{R0.classList.add("i18nwait");setTimeout(function(){{R0.classList.remove("i18nwait")}},2500)}}else R0.lang="nl"}}catch(e){{}}</script>

@@ -121,7 +121,7 @@ export async function lookupStock(env, sym, b, fx) {
 /* koers in euro uit wat de server al heeft (geen netwerk): voor de cron */
 export function cachedPx(st, sym, kind, maxAge = 30 * MIN) {
   const now = Date.now();
-  if (kind === 'stock') { const x = st.xquotes?.['S:' + sym]; if (x && x.p && now - x.u < maxAge) return x; const f = st.stocks?.[sym]; const fx = st.fx?.v; if (f && f.p && fx && now - f.u < maxAge && !YSYM[sym]) return { p: f.p / fx, o: f.pc ? f.pc / fx : null, native: f.p, cur: 'USD', src: 'Finnhub', u: f.u }; return null; }
+  if (kind === 'stock') { const x = st.xquotes?.['S:' + sym]; if (x && x.p && now - x.u < maxAge) return x; const f = st.stocks?.[sym]; const fx = st.fx?.v; if (f && f.p && now - f.u < maxAge && f.cur === 'EUR') return { p: f.p, o: f.pc ?? null, native: f.p, cur: 'EUR', src: f.src || 'Yahoo Finance', u: f.u }; if (f && f.p && fx && now - f.u < maxAge && !YSYM[sym]) return { p: f.p / fx, o: f.pc ? f.pc / fx : null, native: f.p, cur: 'USD', src: f.src || 'Finnhub', u: f.u }; return null; }
   const t = st.tickers && now - st.tickers.t < Math.min(maxAge, 15 * MIN) && (st.tickers.list || []).find(x => x.s === sym); if (t) return { p: t.p, o: t.o, h: t.h, l: t.l, src: st.tickers.src || 'Bitvavo', u: st.tickers.t };
   const x = st.xquotes?.[sym]; if (x && x.p && now - x.u < maxAge) return x; return null;
 }
@@ -202,6 +202,14 @@ export async function refreshMarket(env, state, b, status = {}) {
     const Q = state.stocks || {}; const order = STOCK_SYMS.slice().sort((a, b2) => (Q[a]?.u || 0) - (Q[b2]?.u || 0)).slice(0, Math.max(0, Math.min(8, b.left - 6))); let ok = 0;
     await Promise.all(order.map(async s => { try { const q = await getJSON(`https://finnhub.io/api/v1/quote?symbol=${s}&token=${env.FINNHUB_KEY}`, b); if (q && q.c) { Q[s] = { p: q.c, dp: q.dp, o: q.o, h: q.h, l: q.l, pc: q.pc, ts: q.t * 1000, u: now }; ok++; } } catch { } }));
     state.stocks = Q; await save('stocks', Q); return { refreshed: ok };
+  });
+  // 6b. zonder Finnhub-sleutel: alle aandelen en ETF's via Yahoo Finance (gratis, max. 20 per verzoek, 15 min vertraagd)
+  if (!env.FINNHUB_KEY) await step('stocks', async () => {
+    const Q = state.stocks || {}; if (now - Math.max(0, ...Object.values(Q).map(x => x.u || 0)) < 4 * MIN) return { skipped: true }; let ok = 0; const all = STOCK_ALL.map(s => YSYM[s] || s);
+    for (let i = 0; i < all.length; i += 20) { try { const j = await getJSON(`https://query1.finance.yahoo.com/v7/finance/spark?symbols=${encodeURIComponent(all.slice(i, i + 20).join(','))}&range=1d&interval=1d`, b);
+      for (const r of (j.spark?.result || [])) { const m = r.response?.[0]?.meta; if (!m || !(m.regularMarketPrice > 0)) continue; const s = Object.keys(YSYM).find(k => YSYM[k] === r.symbol) || r.symbol; const pc = m.chartPreviousClose ?? m.previousClose ?? null;
+        Q[s] = { p: m.regularMarketPrice, dp: pc ? (m.regularMarketPrice / pc - 1) * 100 : (m.regularMarketChangePercent ?? null), o: m.regularMarketOpen ?? null, h: m.regularMarketDayHigh ?? null, l: m.regularMarketDayLow ?? null, pc, ts: (m.regularMarketTime || 0) * 1000, u: now, cur: m.currency || 'USD', src: 'Yahoo Finance' }; ok++; } } catch { } }
+    if (ok) { state.stocks = Q; await save('stocks', Q); } return { refreshed: ok };
   });
   // 7. losse koersen voor coins met een alert of oefenpositie die de hoofdbron niet heeft
   if (status.tickers?.ok && state.need) await step('extraQuotes', async () => {
