@@ -30,7 +30,7 @@ const hseries=a=>a.hr?a.hr.map(c=>c.c).concat(a.price!=null?[a.price]:[]):null;
 function meter(score){const p=score==null?50:clamp((score+100)/2,0,100);return `<div class="meter"><i style="left:${p}%"></i></div><div class="meter-l"><span>Bearish</span><span>Neutral</span><span>Bullish</span></div>`}
 function star(sym){const on=S.watch.includes(sym);return `<button class="ibtn" data-star="${sym}" aria-label="${on?'Verwijder uit':'Voeg toe aan'} watchlist" title="Watchlist" style="color:${on?'var(--warn)':'var(--ink3)'}">${ico('star',on?'style="fill:currentColor"':'')}</button>`}
 function srcLine(a){if(a.kind==='crypto')return `Bron: Bitvavo ${a.market} · ${S.src.bitvavo.st==='ok'?'realtime':'niet live'} · bijgewerkt <span data-ago="${a.ts||0}">${ago(a.ts)}</span>`;
-  return a.fh?(a.price!=null?`Bron: Finnhub · ${a.ts?'koers van '+hhmm(a.ts):''} · grafiek TradingView (kan vertraagd zijn)`:'Koers: koppel Finnhub-sleutel · grafiek via TradingView (kan vertraagd zijn)'):'Koers en grafiek via TradingView (kan vertraagd zijn)'}
+  return a.fh?(a.price!=null?`Bron: Finnhub · ${a.ts?'koers van '+hhmm(a.ts):''} · grafiek: slotkoersen per dag`:'Koers via de Vantis-server · grafiek: slotkoersen per dag'):'Koers via de Vantis-server (kan vertraagd zijn)'}
 function tvSym(a){return a.kind==='crypto'?'BITVAVO:'+a.sym+'EUR':a.tv}
 function dark(){return document.documentElement.dataset.theme==='dark'}
 

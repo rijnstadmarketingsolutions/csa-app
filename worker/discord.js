@@ -215,7 +215,7 @@ export async function dcSetup(env, force) {
   const roOnly = (...ids) => [{ id: gid, type: 0, deny: s(P.VIEW), allow: '0' }, { id: me.id, type: 1, allow: s(P.VIEW | P.SEND), deny: '0' }, { id: team, type: 0, allow: s(P.VIEW | P.SEND), deny: '0' }, ...ids.map(id => ({ id, type: 0, allow: s(P.VIEW), deny: s(P.SEND | P.THREADS) }))];
   const oppCh = await ch('opportunity-alerts', cElite, 'Automatic: an alert as soon as the Vantis model sees a big opportunity in crypto or stocks. For Elite and Ultimate. Not investment advice.', roOnly(elite, ultimate, black));
   await ch('Elite live session', cElite, null, only(elite, ultimate, black, team), 2, 'Elite live sessie');
-  await ch('ultimate-lounge', cUlt, 'For Ultimate members: book 1-on-1 sessions and test new features first.', only(ultimate, black, team));
+  await ch('ultimate-lounge', cUlt, 'For Ultimate members: test new features first and talk with other Ultimate members.', only(ultimate, black, team));
   await ch('Ultimate 1-on-1', cUlt, null, only(ultimate, black, team), 2, 'Ultimate 1-op-1');
   await ch('support', cHelp, 'Need help with the app? Ask here. Never share your password or 2FA code.');
   await ch('General', cCom, null, null, 2, 'Algemeen');

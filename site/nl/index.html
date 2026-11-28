@@ -70,6 +70,7 @@ h1 span{display:block}@media (min-width:641px){h1 span{white-space:nowrap}}
 @keyframes polish{from{background-position:100% 0}to{background-position:0 0}}
 .lead{font-size:clamp(17px,1.5vw,20px);line-height:1.55;color:#C9CDD3;max-width:34em;margin:0 0 32px}
 .cta{display:flex;gap:12px;flex-wrap:wrap}
+.try{margin:16px 0 0;font-size:15px}.try a{color:inherit;opacity:.78;text-decoration:underline;text-underline-offset:3px}.try a:hover{opacity:1}
 
 /* live paneel */
 .live{background:linear-gradient(180deg,rgba(18,18,21,.82),rgba(8,8,10,.78));border:1px solid var(--hair);border-radius:18px;padding:22px 22px 18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 30px 80px rgba(0,0,0,.55);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
@@ -217,6 +218,7 @@ h2.big{font-family:var(--wide);font-stretch:115%;font-variation-settings:"wdth" 
       <h1><span>Leer traden.</span><span>Begrijp de markt.</span></h1>
       <p class="lead">Vantis leert je stap voor stap handelen in crypto en aandelen, en laat je live zien wat de markt beweegt: wat er gebeurt, waarom, en hoe zeker dat is.</p>
       <div class="cta"><a class="btn pri" href="/app?start=register&lang=nl">Gratis account maken</a><a class="btn sec" href="/app?lang=nl">Inloggen</a></div>
+      <p class="try"><a href="/app?start=try&lang=nl">Eerst rondkijken zonder account →</a></p>
     </div>
     <aside class="live" aria-labelledby="livet" aria-live="polite">
       <div class="livehd"><h2 id="livet">Nu in de markt</h2><span><i class="dot" aria-hidden="true"></i><span id="livets">live</span></span></div>
@@ -319,7 +321,7 @@ h2.big{font-family:var(--wide);font-stretch:115%;font-variation-settings:"wdth" 
 <section class="sect" id="l-prijzen">
   <div class="wrap">
     <h2 class="big">Kies je abonnement</h2>
-    <p class="intro">Met een gratis account volg je de markt. De Vantis Academy zit in Plus, certificaten haal je met Pro, met Elite krijg je live begeleiding en met Ultimate 1-op-1 coaching. Elk betaald abonnement kun je eerst een week gratis proberen.</p>
+    <p class="intro">Met een gratis account volg je de markt. De Vantis Academy zit in Plus, certificaten haal je met Pro, met Elite krijg je live begeleiding en met Ultimate alles wat Vantis heeft. Elk betaald abonnement kun je eerst een week gratis proberen.</p>
     <div class="plans" id="lplans">
       <div class="plan"><h3>Gratis</h3><div class="price"><b>€ 0</b>Altijd gratis</div><ul data-tier="free"></ul><a class="btn sec" href="/app?start=register&lang=nl">Gratis account maken</a></div>
       <div class="plan"><h3>Plus</h3><div class="price" data-price="plus"><b>€ 4,99</b>per maand, eerste 7 dagen gratis</div><ul data-tier="plus"></ul><a class="btn sec" href="/app?start=register&lang=nl">Probeer Plus</a></div>
@@ -341,7 +343,7 @@ h2.big{font-family:var(--wide);font-stretch:115%;font-variation-settings:"wdth" 
       <details><summary>Waar komen de gegevens vandaan?</summary><p>Koersen komen onder meer van Bitvavo en Kraken, marktcijfers van CoinGecko en CoinPaprika, en het nieuws van bronnen als CoinDesk, Cointelegraph, CNBC en de Financial Times. Bij elk inzicht staan de bron en het tijdstip.</p></details>
       <details><summary>Hoe is mijn account beveiligd?</summary><p>Inloggen gaat altijd met je wachtwoord en een code uit een authenticator-app, zoals Google of Microsoft Authenticator. Je gegevens worden versleuteld opgeslagen in de EU.</p></details>
       <details><summary>Werkt Vantis op mijn telefoon?</summary><p>Ja. Open Vantis in je browser en zet het op je beginscherm; dan krijg je ook pushmeldingen. Apps in de App Store en Play Store volgen later.</p></details>
-      <details><summary>Wat kost het?</summary><p>Een account is gratis. De Academy zit in Plus (€ 4,99 per maand), certificaten in Pro (€ 12,99), live begeleiding in Elite (€ 29,99) en 1-op-1 coaching in Ultimate (€ 59,99). Elk abonnement kun je eerst een week gratis proberen en daarna op elk moment opzeggen.</p></details>
+      <details><summary>Wat kost het?</summary><p>Een account is gratis. De Academy zit in Plus (€ 4,99 per maand), certificaten in Pro (€ 12,99), live begeleiding in Elite (€ 29,99) en alles van Vantis in Ultimate (€ 59,99). 1-op-1 coaching met een coach boek je los. Elk abonnement kun je eerst een week gratis proberen en daarna op elk moment opzeggen.</p></details>
     </div>
   </div>
 </section>
@@ -378,7 +380,7 @@ h2.big{font-family:var(--wide);font-stretch:115%;font-variation-settings:"wdth" 
     plus:['Alles van Gratis','De volledige Vantis Academy','Pushmeldingen en meldingen via Discord','Ochtendbriefing en weekoverzicht per e-mail'],
     pro:['Alles van Plus','Certificaten bij afgeronde leerpaden','Indicator-alerts en eigen scanners','Volledige marktdata, track record en backtest'],
     elite:['Alles van Pro','Kansmeldingen in Discord bij grote kansen','Elke maand een live sessie in Discord','Elite-kanaal in Discord','Vroege toegang en voorrang bij support'],
-    ultimate:['Alles van Elite','Elke maand een 1-op-1 sessie met een coach','Ultimate-lounge in Discord','Alle stijlen direct vrijgespeeld']};
+    ultimate:['Alles van Elite','Ultimate-lounge in Discord','5× zoveel vragen aan Vantis AI','Alle stijlen direct vrijgespeeld']};
   document.querySelectorAll('[data-tier]').forEach(function(u){u.innerHTML=PLANF[u.dataset.tier].map(function(f){return '<li>'+CHK+'<span>'+esc(f)+'</span></li>'}).join('')});
   fetch('/api/billing/plans').then(function(r){return r.ok?r.json():null}).then(function(P){if(!P||!P.plans)return;
     P.plans.forEach(function(p){if(!p.label||p.period!=='month')return;var el=document.querySelector('[data-price="'+p.tier+'"]');if(el)el.innerHTML='<b>'+esc(p.label.replace(/ per maand$/,''))+'</b>per maand'+(P.trialDays?', eerste '+P.trialDays+' dagen gratis':'')})}).catch(function(){});

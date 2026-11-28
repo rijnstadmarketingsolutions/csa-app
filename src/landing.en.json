@@ -78,7 +78,6 @@
 "Op elk scherm": "On every screen",
 "Telefoon, tablet en computer, in drie stijlen en in het Nederlands of Engels.": "Phone, tablet and computer, in several styles and in English or Dutch.",
 "Kies je abonnement": "Choose your plan",
-"Met een gratis account volg je de markt. De Vantis Academy zit in Plus, certificaten haal je met Pro, met Elite krijg je live begeleiding en met Ultimate 1-op-1 coaching. Elk betaald abonnement kun je eerst een week gratis proberen.": "With a free account you follow the market. The Vantis Academy comes with Plus, certificates with Pro, Elite adds live guidance and Ultimate 1-on-1 coaching. You can try every paid plan free for a week first.",
 "Gratis": "Free",
 "Altijd gratis": "Always free",
 "per maand, eerste 7 dagen gratis": "per month, first 7 days free",
@@ -101,7 +100,6 @@
 "Werkt Vantis op mijn telefoon?": "Does Vantis work on my phone?",
 "Ja. Open Vantis in je browser en zet het op je beginscherm; dan krijg je ook pushmeldingen. Apps in de App Store en Play Store volgen later.": "Yes. Open Vantis in your browser and add it to your home screen; then you get push notifications too. Apps in the App Store and Play Store will follow later.",
 "Wat kost het?": "What does it cost?",
-"Een account is gratis. De Academy zit in Plus (€ 4,99 per maand), certificaten in Pro (€ 12,99), live begeleiding in Elite (€ 29,99) en 1-op-1 coaching in Ultimate (€ 59,99). Elk abonnement kun je eerst een week gratis proberen en daarna op elk moment opzeggen.": "An account is free. The Academy comes with Plus (€4.99 per month), certificates with Pro (€12.99), live guidance with Elite (€29.99) and 1-on-1 coaching with Ultimate (€59.99). You can try every plan free for a week and cancel any time after that.",
 "Begin bij les één": "Start with lesson one",
 "Maak een account, probeer Plus een week gratis en volg je eerste les in vier minuten.": "Create an account, try Plus free for a week and take your first lesson in four minutes.",
 "Vantis geeft marktinformatie, analyse en educatie, geen financieel advies. Scores en scenario's zijn berekend uit openbare data en bieden geen garantie voor de koersontwikkeling. Beleggen brengt risico's met zich mee; je kunt je inleg (gedeeltelijk) verliezen.": "Vantis provides market information, analysis and education, not financial advice. Scores and scenarios are calculated from public data and do not guarantee future prices. Investing involves risk; you can lose some or all of your money.",
@@ -125,7 +123,6 @@
 "Elite-kanaal in Discord": "Elite channel in Discord",
 "Vroege toegang en voorrang bij support": "Early access and priority support",
 "Alles van Elite": "Everything in Elite",
-"Elke maand een 1-op-1 sessie met een coach": "A 1-on-1 session with a coach every month",
 "Ultimate-lounge in Discord": "Ultimate lounge in Discord",
 "Alle stijlen direct vrijgespeeld": "All styles unlocked straight away",
 "Belangrijkste gebeurtenis, Impact Score ": "Top event, Impact Score ",
@@ -143,5 +140,9 @@
 "Website door <a": "Website by <a",
 "<b>€ 0</b>Altijd gratis</div><ul data-tier=\"free\"></ul><a class=\"btn sec\" href=\"/app?start=register\">Gratis account maken</a>": "<b>€0</b>Always free</div><ul data-tier=\"free\"></ul><a class=\"btn sec\" href=\"/app?start=register\">Sign up free</a>",
 "var eur=function(p){return '€ '+": "var eur=function(p){return '€'+",
-"Kansmeldingen in Discord bij grote kansen": "Discord alerts for big market opportunities"
+"Kansmeldingen in Discord bij grote kansen": "Discord alerts for big market opportunities",
+"Met een gratis account volg je de markt. De Vantis Academy zit in Plus, certificaten haal je met Pro, met Elite krijg je live begeleiding en met Ultimate alles wat Vantis heeft. Elk betaald abonnement kun je eerst een week gratis proberen.": "With a free account you follow the market. The Vantis Academy is in Plus, you earn certificates with Pro, Elite gives you live guidance and Ultimate gives you everything Vantis has. You can try every paid plan free for a week first.",
+"Een account is gratis. De Academy zit in Plus (€ 4,99 per maand), certificaten in Pro (€ 12,99), live begeleiding in Elite (€ 29,99) en alles van Vantis in Ultimate (€ 59,99). 1-op-1 coaching met een coach boek je los. Elk abonnement kun je eerst een week gratis proberen en daarna op elk moment opzeggen.": "An account is free. The Academy is in Plus (€4.99 a month), certificates in Pro (€12.99), live guidance in Elite (€29.99) and everything Vantis has in Ultimate (€59.99). 1-on-1 coaching with a coach is booked separately. You can try every plan free for a week and cancel at any time after that.",
+"5× zoveel vragen aan Vantis AI": "5× as many questions to Vantis AI",
+"Eerst rondkijken zonder account →": "Look around first, no account needed →"
 }

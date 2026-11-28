@@ -7,7 +7,7 @@ import urllib.parse as _u
 def _svguri(f): return 'url("data:image/svg+xml,'+_u.quote(open('assets/'+f).read().replace('"',"'"),safe=" =:/'<>.-,()")+'")'
 css=open(P+'styles.css').read().replace('__VMARK__',_svguri('vantis-mark.svg')).replace('__VWORD__',_svguri('vantis-word.svg')).replace('__VFULL__',_svguri('vantis-full.svg'))
 body=open(P+'body.html').read()
-js='\n'.join(open(P+f).read() for f in ['engine.js','api.js','ui-core.js','ui-viz.js','ui-pages.js','ui-pages2.js','ui-v3.js','ui-v4.js','ui-v5.js','ui-v6.js','ui-v7.js','ui-v8.js','ui-v9.js','academy-data.js','ui-v10.js','ui-v11.js','ui-v12.js','ui-v13.js']).replace('__LOGO__',inner.replace('`','\\`'))
+js='\n'.join(open(P+f).read() for f in ['engine.js','api.js','ui-core.js','ui-viz.js','ui-pages.js','ui-pages2.js','ui-v3.js','ui-v4.js','ui-v5.js','ui-v6.js','ui-v7.js','ui-v8.js','ui-v9.js','academy-data.js','ui-v10.js','ui-v11.js','ui-v12.js','ui-v13.js','ui-v14.js']).replace('__LOGO__',inner.replace('`','\\`'))
 icon=base64.b64encode(open('assets/icon180.png','rb').read()).decode()
 fav=base64.b64encode(open('assets/logo_icon.svg','rb').read()).decode()
 html=f'''<!DOCTYPE html>
@@ -70,7 +70,7 @@ open('site/index.html', 'w').write(_E)
 _N = _L
 for _a in ('src="', 'href="', 'srcset="', 'url('): _N = _N.replace(_a + 'landing/', _a + '/landing/')
 for _f in ('apple-touch-icon.png', 'icon-192.png', 'manifest.webmanifest'): _N = _N.replace('href="' + _f + '"', 'href="/' + _f + '"')
-_N = _N.replace("fetch('/api/pulse')", "fetch('/api/pulse?lang=nl')").replace('href="/app"', 'href="/app?lang=nl"').replace('href="/app?start=register"', 'href="/app?start=register&lang=nl"')
+_N = _N.replace("fetch('/api/pulse')", "fetch('/api/pulse?lang=nl')").replace('href="/app"', 'href="/app?lang=nl"').replace('href="/app?start=register"', 'href="/app?start=register&lang=nl"').replace('href="/app?start=try"', 'href="/app?start=try&lang=nl"')
 _N = _N.replace('<div class="acts">', '<div class="acts">' + _SW.format(h='/', l='en', a='English', t='EN'), 1).replace('</head>', _ALT + '</head>', 1).replace('href="/" aria-label="Vantis, naar het begin"', 'href="/nl/" aria-label="Vantis, naar het begin"')
 _N = _re.sub(r'/landing/([a-z-]+)\.webp', r'/landing/nl/\1.webp', _N).replace('/landing/og.png', '/landing/nl/og.png').replace('<meta property="og:url" content="https://vantis.rijnstadmarketing.workers.dev/">', '<meta property="og:url" content="https://vantis.rijnstadmarketing.workers.dev/nl/">')
 _os.makedirs('site/nl', exist_ok=True); open('site/nl/index.html', 'w').write(_N)

@@ -70,6 +70,7 @@ h1 span{display:block}@media (min-width:641px){h1 span{white-space:nowrap}}
 @keyframes polish{from{background-position:100% 0}to{background-position:0 0}}
 .lead{font-size:clamp(17px,1.5vw,20px);line-height:1.55;color:#C9CDD3;max-width:34em;margin:0 0 32px}
 .cta{display:flex;gap:12px;flex-wrap:wrap}
+.try{margin:16px 0 0;font-size:15px}.try a{color:inherit;opacity:.78;text-decoration:underline;text-underline-offset:3px}.try a:hover{opacity:1}
 
 /* live paneel */
 .live{background:linear-gradient(180deg,rgba(18,18,21,.82),rgba(8,8,10,.78));border:1px solid var(--hair);border-radius:18px;padding:22px 22px 18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 30px 80px rgba(0,0,0,.55);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
@@ -217,6 +218,7 @@ h2.big{font-family:var(--wide);font-stretch:115%;font-variation-settings:"wdth" 
       <h1><span>Learn to trade.</span><span>Read the market.</span></h1>
       <p class="lead">Vantis teaches you to trade crypto and stocks step by step, and shows you live what moves the market: what is happening, why, and how certain that is.</p>
       <div class="cta"><a class="btn pri" href="/app?start=register">Create a free account</a><a class="btn sec" href="/app">Log in</a></div>
+      <p class="try"><a href="/app?start=try">Look around first, no account needed →</a></p>
     </div>
     <aside class="live" aria-labelledby="livet" aria-live="polite">
       <div class="livehd"><h2 id="livet">In the market now</h2><span><i class="dot" aria-hidden="true"></i><span id="livets">live</span></span></div>
@@ -319,7 +321,7 @@ h2.big{font-family:var(--wide);font-stretch:115%;font-variation-settings:"wdth" 
 <section class="sect" id="l-prijzen">
   <div class="wrap">
     <h2 class="big">Choose your plan</h2>
-    <p class="intro">With a free account you follow the market. The Vantis Academy comes with Plus, certificates with Pro, Elite adds live guidance and Ultimate 1-on-1 coaching. You can try every paid plan free for a week first.</p>
+    <p class="intro">With a free account you follow the market. The Vantis Academy is in Plus, you earn certificates with Pro, Elite gives you live guidance and Ultimate gives you everything Vantis has. You can try every paid plan free for a week first.</p>
     <div class="plans" id="lplans">
       <div class="plan"><h3>Free</h3><div class="price"><b>€0</b>Always free</div><ul data-tier="free"></ul><a class="btn sec" href="/app?start=register">Sign up free</a></div>
       <div class="plan"><h3>Plus</h3><div class="price" data-price="plus"><b>€4.99</b>per month, first 7 days free</div><ul data-tier="plus"></ul><a class="btn sec" href="/app?start=register">Try Plus</a></div>
@@ -341,7 +343,7 @@ h2.big{font-family:var(--wide);font-stretch:115%;font-variation-settings:"wdth" 
       <details><summary>Where does the data come from?</summary><p>Prices come from sources including Bitvavo and Kraken, market figures from CoinGecko and CoinPaprika, and news from sources such as CoinDesk, Cointelegraph, CNBC and the Financial Times. Every insight shows its source and time.</p></details>
       <details><summary>How is my account secured?</summary><p>You always log in with your password and a code from an authenticator app, such as Google or Microsoft Authenticator. Your data is stored encrypted in the EU.</p></details>
       <details><summary>Does Vantis work on my phone?</summary><p>Yes. Open Vantis in your browser and add it to your home screen; then you get push notifications too. Apps in the App Store and Play Store will follow later.</p></details>
-      <details><summary>What does it cost?</summary><p>An account is free. The Academy comes with Plus (€4.99 per month), certificates with Pro (€12.99), live guidance with Elite (€29.99) and 1-on-1 coaching with Ultimate (€59.99). You can try every plan free for a week and cancel any time after that.</p></details>
+      <details><summary>What does it cost?</summary><p>An account is free. The Academy is in Plus (€4.99 a month), certificates in Pro (€12.99), live guidance in Elite (€29.99) and everything Vantis has in Ultimate (€59.99). 1-on-1 coaching with a coach is booked separately. You can try every plan free for a week and cancel at any time after that.</p></details>
     </div>
   </div>
 </section>
@@ -378,7 +380,7 @@ h2.big{font-family:var(--wide);font-stretch:115%;font-variation-settings:"wdth" 
     plus:['Everything in Free','The full Vantis Academy','Push notifications and Discord notifications','Morning briefing and weekly summary by email'],
     pro:['Everything in Plus','Certificates for completed learning paths','Indicator alerts and custom scanners','Full market data, track record and backtest'],
     elite:['Everything in Pro','Discord alerts for big market opportunities','A live session in Discord every month','Elite channel in Discord','Early access and priority support'],
-    ultimate:['Everything in Elite','A 1-on-1 session with a coach every month','Ultimate lounge in Discord','All styles unlocked straight away']};
+    ultimate:['Everything in Elite','Ultimate lounge in Discord','5× as many questions to Vantis AI','All styles unlocked straight away']};
   document.querySelectorAll('[data-tier]').forEach(function(u){u.innerHTML=PLANF[u.dataset.tier].map(function(f){return '<li>'+CHK+'<span>'+esc(f)+'</span></li>'}).join('')});
   fetch('/api/billing/plans').then(function(r){return r.ok?r.json():null}).then(function(P){if(!P||!P.plans)return;
     P.plans.forEach(function(p){if(!p.label||p.period!=='month')return;var el=document.querySelector('[data-price="'+p.tier+'"]');if(el)el.innerHTML='<b>'+esc(p.label.replace(/ per maand$/,'').replace(/€\s?(\d+),(\d+)/,'€$1.$2'))+'</b>per month'+(P.trialDays?', first '+P.trialDays+' days free':'')})}).catch(function(){});
