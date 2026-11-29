@@ -1,7 +1,7 @@
 // Oefenhandel met virtueel geld: markt-, limiet- en stoporders, winst nemen / stop-loss (OCO),
 // aandelen en crypto in euro, gerealiseerd resultaat en waardehistorie. Geen echte transacties.
 import { json, err, readJSON, kvPutStmt, DAY, HOUR, MIN } from './lib.js';
-import { lookupPrice, lookupStock, usdPerEur, cachedPx, budget, STOCK_ALL } from './market.js';
+import { lookupPrice, lookupStock, usdPerEur, cachedPx, budget, STOCK_ALL, liveCrypto, liveStock } from './market.js';
 
 export const START = 10000, FEE = 0.0025;
 const r2 = n => Math.round(n * 100) / 100;
@@ -16,12 +16,13 @@ async function loadKV(env, keys) {
 /* koers in euro, voor een order nu: eerst wat de server heeft, anders direct opvragen */
 export async function priceFor(env, sym, kind, st) {
   st = st || await loadKV(env, ['tickers', 'xquotes', 'stocks', 'fx']);
-  const c = cachedPx(st, sym, kind, 10 * MIN); if (c) return c;
-  const b = budget(12); let r;
-  if (kind === 'stock') r = await lookupStock(env, sym, b, await usdPerEur(env, b, st));
-  else r = await lookupPrice(env, sym, b, st.tickers?.usdt);
-  if (r.p) { const k = kind === 'stock' ? 'S:' + sym : sym; st.xquotes = { ...(st.xquotes || {}), [k]: r }; await kvPutStmt(env, 'xquotes', st.xquotes).run(); }
-  return r;
+  // een order gaat tegen de koers van nu: wat de server heeft mag hooguit 45 seconden oud zijn, anders direct ophalen
+  const c = cachedPx(st, sym, kind, 45e3); if (c && Date.now() - (c.u || 0) < 45e3) return c;
+  let r;
+  try { r = kind === 'stock' ? await liveStock(env, sym, await usdPerEur(env, budget(3), st)) : await liveCrypto(env, sym, st.tickers?.usdt); } catch (e) { r = { p: null, tried: { live: e.message } }; }
+  if (r.p) { const k = kind === 'stock' ? 'S:' + sym : sym; st.xquotes = { ...(st.xquotes || {}), [k]: r }; await kvPutStmt(env, 'xquotes', st.xquotes).run(); return r; }
+  // live lukt niet: dan de laatst bekende koers van de server (max. 10 minuten), anders niets
+  return cachedPx(st, sym, kind, 10 * MIN) || r;
 }
 
 export async function account(env, uid, st) {

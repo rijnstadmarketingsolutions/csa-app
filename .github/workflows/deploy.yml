@@ -119,6 +119,18 @@ jobs:
             if [ -n "$VAL" ]; then printf '%s' "$VAL" | npx wrangler secret put "$NAME"; fi
           done
 
+      - name: Stripe inrichten (alleen met STRIPE_SECRET_KEY; producten, prijzen en webhook, veilig om te herhalen)
+        env:
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+        run: |
+          if [ -z "$STRIPE_SECRET_KEY" ]; then echo "Geen Stripe-sleutel, overgeslagen"; exit 0; fi
+          K=$(printf '%s' "$STRIPE_SECRET_KEY" | sha256sum | cut -d' ' -f1)
+          for i in 1 2 3 4 5 6; do
+            sleep 10
+            R=$(curl -sS -X POST -H "x-setup-key: $K" https://vantiscrypto.com/api/billing/setup || true)
+            echo "$R" | python3 -c "import sys,json;d=json.load(sys.stdin);print('modus:',d.get('mode'),'| fout:',d.get('error'));[print(' -',x) for x in d.get('log',[])];print('prijzen:',len(d.get('prices') or {}))" 2>/dev/null && echo "$R" | grep -q '"ok":true' && break
+          done
+
       - name: Discord-bot aan de app koppelen (alleen met bot-token)
         if: env.WORKER_URL != ''
         env:

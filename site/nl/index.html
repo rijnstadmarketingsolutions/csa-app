@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
+try{if(Date.now()<1798758000000)document.documentElement.classList.add('pre')}catch(e){}
 if(/\.workers\.dev$|^www\./.test(location.hostname))location.replace("https://vantiscrypto.com"+location.pathname+location.search+location.hash);
 /* De website blijft staan, ook als je ingelogd bent. Alleen de app op het beginscherm en links naar een app-pagina (#handel, #nieuws …) gaan direct de app in. */
 (function(){try{var h=location.hash,pwa=window.matchMedia&&matchMedia('(display-mode: standalone)').matches;
@@ -10,7 +11,7 @@ if(pwa||(h&&h.length>1&&h.indexOf('#l-')!==0)){location.replace('/app'+location.
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Vantis: leer traden en zie wat de markt beweegt</title>
-<meta name="description" content="Leer stap voor stap traden in crypto en aandelen met de Vantis Academy, en zie live wat de markt beweegt en waarom. Met lessen, oefeningen met echte koersen en handelen in één app.">
+<meta name="description" content="Leer stap voor stap traden in crypto en aandelen met de Vantis Academy, laat Vantis AI voor je handelen met oefengeld en zie live wat de markt beweegt en waarom. Live op 1 januari 2027.">
 <meta name="theme-color" content="#050505">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -196,6 +197,23 @@ h2.big{font-family:var(--wide);font-stretch:115%;font-variation-settings:"wdth" 
   .frame{max-width:320px;margin:0 auto;border-radius:30px;border:6px solid #1A1B1F}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}h1{background-position:0 0}}
+.pre .onlypost,html:not(.pre) .onlypre{display:none!important}
+.launch{display:inline-flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 22px;padding:8px 14px 8px 8px;border:1px solid var(--hair2);border-radius:999px;background:rgba(255,255,255,.04);font-size:14px;color:var(--soft)}
+.launch b{display:inline-block;padding:5px 11px;border-radius:999px;background:var(--metal);background-size:200% 100%;color:#0A0A0C;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.launch .lcd{font-variant-numeric:tabular-nums;color:#fff;font-weight:600;white-space:nowrap}
+.gift{margin:-14px 0 26px;font-size:15px;color:var(--soft);max-width:34em}.gift strong{color:#fff}
+.pscount{margin:14px 0 0;font-size:14px;color:var(--muted)}
+.aigrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:center}
+.ailog{border:1px solid var(--hair);border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));padding:18px;display:grid;gap:10px;box-shadow:0 30px 70px rgba(0,0,0,.5)}
+.ailog .hd{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);padding-bottom:8px;border-bottom:1px solid var(--hair)}
+.ailog .hd b{color:#fff;font-size:15px}.ailog .sw{display:inline-flex;align-items:center;gap:8px}.ailog .sw i{width:34px;height:20px;border-radius:999px;background:var(--metal);position:relative}.ailog .sw i:after{content:"";position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#0A0A0C}
+.ailog .tr{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--hair);font-size:14px}
+.ailog .tr:last-of-type{border-bottom:0}
+.ailog .tg{font-size:11px;font-weight:700;letter-spacing:.06em;padding:4px 8px;border-radius:6px;border:1px solid var(--hair2)}
+.ailog .tg.b{color:var(--up);border-color:rgba(61,220,151,.4)}.ailog .tg.s{color:var(--down);border-color:rgba(255,107,118,.4)}
+.ailog .tr small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.ailog .ft{font-size:12px;color:var(--muted);padding-top:6px}
+@media (max-width:980px){.aigrid{grid-template-columns:1fr}}
 </style>
 <link rel="alternate" hreflang="en" href="https://vantiscrypto.com/"><link rel="alternate" hreflang="nl" href="https://vantiscrypto.com/nl/"><link rel="alternate" hreflang="x-default" href="https://vantiscrypto.com/"></head>
 <body>
@@ -206,9 +224,9 @@ h2.big{font-family:var(--wide);font-stretch:115%;font-variation-settings:"wdth" 
   <div class="wrap topin">
     <a class="logo" href="/nl/" aria-label="Vantis, naar het begin"><span class="mk"></span><span class="wd"></span></a>
     <nav class="menu" aria-label="Pagina">
-      <a href="#l-academy">Academy</a><a href="#l-functies">Marktinzicht</a><a href="#l-handelen">Handelen</a><a href="#l-prijzen">Prijzen</a><a href="#l-vragen">Vragen</a>
+      <a href="#l-academy">Academy</a><a href="#l-ai">Vantis AI</a><a href="#l-functies">Marktinzicht</a><a href="#l-handelen">Handelen</a><a href="#l-prijzen">Prijzen</a><a href="#l-vragen">Vragen</a>
     </nav>
-    <div class="acts"><a class="txtlink lgsw" href="/" hreflang="en" lang="en" aria-label="English">EN</a><a class="txtlink" href="/app?lang=nl">Inloggen</a><a class="btn pri sm" href="/app?start=register&lang=nl">Gratis account</a></div>
+    <div class="acts"><a class="txtlink lgsw" href="/" hreflang="en" lang="en" aria-label="English">EN</a><a class="txtlink" href="/app?lang=nl">Inloggen</a><a class="btn pri sm onlypost" href="/app?start=register&lang=nl">Gratis account</a><a class="btn pri sm onlypre" href="/app?start=register&lang=nl">Nu aanmelden</a></div>
   </div>
 </header>
 
@@ -216,10 +234,14 @@ h2.big{font-family:var(--wide);font-stretch:115%;font-variation-settings:"wdth" 
 <section class="hero">
   <div class="wrap herog">
     <div>
+      <div class="launch onlypre"><b>Live op 1 januari</b><span class="lcd" id="lcd" aria-live="off"></span></div>
       <h1><span>Leer traden.</span><span>Begrijp de markt.</span></h1>
-      <p class="lead">Vantis leert je stap voor stap handelen in crypto en aandelen, en laat je live zien wat de markt beweegt: wat er gebeurt, waarom, en hoe zeker dat is.</p>
-      <div class="cta"><a class="btn pri" href="/app?start=register&lang=nl">Gratis account maken</a><a class="btn sec" href="/app?lang=nl">Inloggen</a></div>
-      <p class="try"><a href="/app?start=try&lang=nl">Eerst rondkijken zonder account →</a></p>
+      <p class="lead">Vantis leert je stap voor stap handelen in crypto en aandelen, laat Vantis AI voor je handelen en laat je live zien wat de markt beweegt: wat er gebeurt, waarom, en hoe zeker dat is.</p>
+      <p class="gift onlypre">Meld je nu aan en krijg bij de launch <strong>10 dagen Vantis Ultimate gratis</strong>. Geen betaalgegevens nodig.</p>
+      <div class="cta onlypre"><a class="btn pri" href="/app?start=register&lang=nl">Nu aanmelden</a><a class="btn sec" href="#l-ai">Wat Vantis AI doet</a></div>
+      <div class="cta onlypost"><a class="btn pri" href="/app?start=register&lang=nl">Gratis account maken</a><a class="btn sec" href="/app?lang=nl">Inloggen</a></div>
+      <p class="pscount onlypre" id="pscount" hidden></p>
+      <p class="try onlypost"><a href="/app?start=try&lang=nl">Eerst rondkijken zonder account →</a></p>
     </div>
     <aside class="live" aria-labelledby="livet" aria-live="polite">
       <div class="livehd"><h2 id="livet">Nu in de markt</h2><span><span id="livets">live</span></span></div>
@@ -241,6 +263,31 @@ h2.big{font-family:var(--wide);font-stretch:115%;font-variation-settings:"wdth" 
     <div class="phone"><img src="/landing/nl/telefoon-les.webp" width="600" height="1308" alt="Een les uit de Vantis Academy op een telefoon" loading="lazy"></div>
   </div>
 </div>
+
+<section class="sect" id="l-ai">
+  <div class="wrap aigrid">
+    <div>
+      <h2 class="big">Vantis AI handelt voor je</h2>
+      <p class="intro">Zet de autopilot aan en Vantis AI koopt en verkoopt voor je, op basis van het Vantis-model. Jij kiest hoeveel risico je neemt, in welke markten hij handelt en hoeveel per order. Elke aankoop en verkoop staat met de reden in je logboek.</p>
+      <dl class="facts">
+        <div><dt>Jij kiest het risico</dt><dd>Voorzichtig, normaal of actief, met een stop-loss die erbij hoort</dd></div>
+        <div><dt>Jij kiest de markt</dt><dd>Crypto, aandelen of allebei, met een maximum per order</dd></div>
+        <div><dt>Getest model</dt><dd>De AI koopt alleen bij een sterke score en een getoetste trefkans</dd></div>
+        <div><dt>Altijd uitgelegd</dt><dd>Bij elke order zie je waarom de AI kocht of verkocht</dd></div>
+        <div><dt>Vraag het Vantis AI</dt><dd>Stel vragen over de markt of je portefeuille, in gewone taal</dd></div>
+      </dl>
+      <p class="intro" style="margin-top:24px;font-size:15px;color:var(--muted)">De autopilot handelt met oefengeld tegen echte koersen. Zo zie je zonder risico wat de AI doet en leer je ervan.</p>
+    </div>
+    <div class="ailog" aria-label="Voorbeeld van het logboek van de autopilot">
+      <div class="hd"><b>Autopilot</b><span class="sw">Aan<i></i></span></div>
+      <div class="tr"><span class="tg b">KOOP</span><div>Solana<small>Score 74, kans hoger 61%</small></div><span>€ 980</span></div>
+      <div class="tr"><span class="tg b">KOOP</span><div>Nvidia<small>Sterk momentum, volume boven normaal</small></div><span>€ 950</span></div>
+      <div class="tr"><span class="tg s">VERKOOP</span><div>Cardano<small>Stop-loss geraakt (−12%)</small></div><span>€ 640</span></div>
+      <div class="tr"><span class="tg s">VERKOOP</span><div>Chainlink<small>Model draait naar negatief</small></div><span>€ 880</span></div>
+      <div class="ft">Voorbeeld. De autopilot handelt met oefengeld; resultaten uit het verleden bieden geen garantie.</div>
+    </div>
+  </div>
+</section>
 
 <section class="sect acad" id="l-academy">
   <div class="wrap">
@@ -290,8 +337,8 @@ h2.big{font-family:var(--wide);font-stretch:115%;font-variation-settings:"wdth" 
 <section class="sect" id="l-handelen">
   <div class="wrap prac">
     <div>
-      <h2 class="big">Handel in crypto en aandelen</h2>
-      <p class="intro">Koop en verkoop rechtstreeks in Vantis, met de gereedschappen die je in de Academy leert gebruiken. Je plan, je order en je uitleg staan op één plek.</p>
+      <h2 class="big">Oefen met handelen, zonder risico</h2>
+      <p class="intro">Koop en verkoop crypto en aandelen in Vantis met € 10.000 oefengeld tegen echte koersen, met de gereedschappen die je in de Academy leert gebruiken. Je plan, je order en je uitleg staan op één plek.</p>
       <dl class="facts">
         <div><dt>Ordertypes</dt><dd>Markt, limiet, stop en trailing stop</dd></div>
         <div><dt>Bescherming</dt><dd>Winstdoel en stop-loss direct bij je order</dd></div>
@@ -330,6 +377,7 @@ h2.big{font-family:var(--wide);font-stretch:115%;font-variation-settings:"wdth" 
       <div class="plan hl"><span class="pop">Meest gekozen</span><h3>Elite</h3><div class="price" data-price="elite"><b>€ 29,99</b>per maand, eerste 7 dagen gratis</div><ul data-tier="elite"></ul><a class="btn pri" href="/app?start=register&lang=nl">Probeer Elite</a></div>
       <div class="plan"><h3>Ultimate</h3><div class="price" data-price="ultimate"><b>€ 59,99</b>per maand, eerste 7 dagen gratis</div><ul data-tier="ultimate"></ul><a class="btn sec" href="/app?start=register&lang=nl">Probeer Ultimate</a></div>
     </div>
+    <p class="plannote onlypre">Meld je vóór 1 januari aan en krijg bij de launch 10 dagen Ultimate gratis, zonder betaalgegevens.</p>
     <p class="plannote">Abonnementen lopen via Stripe en zijn op elk moment op te zeggen.</p>
   </div>
 </section>
@@ -339,7 +387,9 @@ h2.big{font-family:var(--wide);font-stretch:115%;font-variation-settings:"wdth" 
     <h2 class="big">Vragen</h2>
     <div class="faq">
       <details><summary>Ik heb nog nooit belegd. Is Vantis iets voor mij?</summary><p>Ja. De Vantis Academy begint bij de basis: wat een aandeel of een blockchain is, hoe je veilig handelt en wat het kost. Daarna leer je grafieken lezen, een handelsplan maken en je risico beperken, in je eigen tempo.</p></details>
-      <details><summary>Kan ik met Vantis echt handelen?</summary><p>Ja. Je koopt en verkoopt crypto en aandelen rechtstreeks in Vantis, met markt-, limiet-, stop- en trailing-orders en een winstdoel en stop-loss bij je order.</p></details>
+      <details class="onlypre"><summary>Wat krijg ik als ik me nu aanmeld?</summary><p>Vantis gaat live op 1 januari 2027. Wie zich vóór die datum aanmeldt, krijgt 10 dagen Vantis Ultimate gratis: alles wat Vantis heeft, zonder betaalgegevens. Je 10 dagen beginnen de eerste keer dat je Vantis opent vanaf 1 januari. Daarna kies je zelf of je een abonnement neemt.</p></details>
+      <details><summary>Kan ik met Vantis echt handelen?</summary><p>Nog niet met echt geld. Je handelt met € 10.000 oefengeld tegen echte koersen, zelf of met de autopilot van Vantis AI, met markt-, limiet-, stop- en trailing-orders en een winstdoel en stop-loss bij je order. Handelen met echt geld volgt later.</p></details>
+      <details><summary>Hoe handelt Vantis AI voor mij?</summary><p>Je zet de autopilot aan en kiest je risico, de markten en een maximum per order. Vantis AI koopt dan munten en aandelen met een sterke score uit het Vantis-model en verkoopt bij een stop-loss of als het model draait. Elke order staat met de reden in je logboek. De autopilot handelt met oefengeld; het is geen beleggingsadvies.</p></details>
       <details><summary>Geeft Vantis beleggingsadvies?</summary><p>Nee. Vantis geeft marktinformatie, analyse en educatie, berekend uit openbare data met een vaste methode. Wat je ermee doet, beslis je zelf. Beleggen brengt risico's met zich mee; je kunt je inleg (gedeeltelijk) verliezen.</p></details>
       <details><summary>Waar komen de gegevens vandaan?</summary><p>Koersen komen onder meer van Bitvavo en Kraken, marktcijfers van CoinGecko en CoinPaprika, en het nieuws van bronnen als CoinDesk, Cointelegraph, CNBC en de Financial Times. Bij elk inzicht staan de bron en het tijdstip.</p></details>
       <details><summary>Hoe is mijn account beveiligd?</summary><p>Inloggen gaat altijd met je wachtwoord en een code uit een authenticator-app, zoals Google of Microsoft Authenticator. Je gegevens worden versleuteld opgeslagen in de EU.</p></details>
@@ -351,9 +401,12 @@ h2.big{font-family:var(--wide);font-stretch:115%;font-variation-settings:"wdth" 
 
 <section class="end">
   <div class="wrap">
-    <h2 class="big">Begin bij les één</h2>
-    <p class="intro">Maak een account, probeer Plus een week gratis en volg je eerste les in vier minuten.</p>
-    <div class="cta" style="margin-top:28px"><a class="btn pri" href="/app?start=register&lang=nl">Gratis account maken</a><a class="btn sec" href="/app?lang=nl">Inloggen</a></div>
+    <h2 class="big onlypost">Begin bij les één</h2>
+    <h2 class="big onlypre">Wees er op 1 januari bij</h2>
+    <p class="intro onlypost">Maak een account, probeer Plus een week gratis en volg je eerste les in vier minuten.</p>
+    <p class="intro onlypre">Meld je nu aan. Op 1 januari gaat Vantis open en krijg je 10 dagen Ultimate gratis.</p>
+    <div class="cta onlypost" style="margin-top:28px"><a class="btn pri" href="/app?start=register&lang=nl">Gratis account maken</a><a class="btn sec" href="/app?lang=nl">Inloggen</a></div>
+    <div class="cta onlypre" style="margin-top:28px"><a class="btn pri" href="/app?start=register&lang=nl">Nu aanmelden</a><a class="btn sec" href="/app?lang=nl">Inloggen</a></div>
   </div>
 </section>
 </main>
@@ -402,6 +455,13 @@ h2.big{font-family:var(--wide);font-stretch:115%;font-variation-settings:"wdth" 
       $('#livets').textContent='bijgewerkt '+new Date(d.t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
     }).catch(function(){var l=$('.live');if(l){$('#lprices').innerHTML='<p style="margin:6px 0;color:var(--muted);font-size:14px">De live koersen laden even niet. In de app zie je ze wel.</p>'}})}
   load();setInterval(function(){if(!document.hidden)load()},60000);
+  /* aftellen naar de launch */
+  (function(){var R=document.documentElement,en=location.pathname.indexOf('/nl')!==0,LA=1798758000000,el=$('#lcd');
+    function tick(){var ms=LA-Date.now();if(ms<=0){R.classList.remove('pre');return}if(!el)return;var d=Math.floor(ms/864e5),h=Math.floor(ms/36e5)%24,m=Math.floor(ms/6e4)%60,s=Math.floor(ms/1e3)%60;
+      var z=function(v){return (v<10?'0':'')+v};el.textContent=d+'d '+z(h)+(en?'h ':'u ')+z(m)+'m '+z(s)+'s';setTimeout(tick,1000)}
+    if(R.classList.contains('pre'))tick();
+    fetch('/api/launch').then(function(r){return r.ok?r.json():null}).then(function(L){if(!L)return;if(!L.prelaunch)R.classList.remove('pre');else{LA=L.at;R.classList.add('pre')}
+      if(L.presignups>=25){var p=$('#pscount');p.hidden=false;p.textContent=en?(L.presignups.toLocaleString('en-GB')+' people have already signed up'):(L.presignups.toLocaleString('nl-NL')+' mensen hebben zich al aangemeld')}}).catch(function(){})})();
   var top=$('#top');var on=function(){top.classList.toggle('scrolled',scrollY>8)};addEventListener('scroll',on,{passive:true});on();
 
   /* ---------- bewegende achtergrond: een rustig koersveld dat reageert op de muis ----------

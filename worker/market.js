@@ -86,6 +86,28 @@ async function fromKraken(b) {
   if (!out.length) throw new Error('Kraken gaf geen EUR-koersen'); const u = out.find(x => x.s === 'USDT'); if (u) out.usdt = u.p; return out;
 }
 
+/* munten met hetzelfde symbool als een aandeel in Vantis (CVX = Chevron, SHELL = Shell) laten we weg, anders toont de app de muntkoers bij het aandeel */
+export const STOCK_CLASH = new Set(['AAPL', 'MSFT', 'NVDA', 'GOOGL', 'AMZN', 'META', 'TSLA', 'AMD', 'AVGO', 'PLTR', 'JPM', 'GS', 'V', 'XOM', 'CVX', 'LLY', 'COIN', 'MSTR', 'ASML', 'ADYEN', 'SAP', 'MC', 'SHELL', 'SIE', 'INGA', 'SPY', 'QQQ', 'DIA', 'IWM', 'XLK', 'SMH', 'XLE', 'XLF', 'XLV', 'XLY', 'XLI']);
+
+/* ---------- actuele koers op het moment van een order (seconden oud, niet minuten) ----------
+   Coinbase en Kraken zijn snel en blokkeren Cloudflare niet (Bitvavo geeft vanaf Cloudflare vaak 429).
+   Per isolate 15 seconden onthouden, zodat tien orders tegelijk niet tien keer ophalen. */
+const LIVE = new Map(); const KRAKEN = { BTC: 'XBT', DOGE: 'XDG' };
+export async function liveCrypto(env, sym, usdt) {
+  const hit = LIVE.get(sym); if (hit && Date.now() - hit.u < 15e3) return hit;
+  const tried = {}; const b = budget(8);
+  const srcs = [
+    ['Coinbase', async () => { const j = await getJSON(`https://api.coinbase.com/v2/prices/${sym}-EUR/spot`, b); const p = +j?.data?.amount; if (!(p > 0)) throw new Error('geen koers'); return { p }; }],
+    ['Kraken', async () => { const j = await getJSON(`https://api.kraken.com/0/public/Ticker?pair=${KRAKEN[sym] || sym}EUR`, b); if (j.error && j.error.length) throw new Error(j.error.join(', ')); const v = Object.values(j.result || {})[0]; const p = v ? +v.c[0] : 0; if (!(p > 0)) throw new Error('geen koers'); return { p, o: +v.o || null, h: +v.h[1] || null, l: +v.l[1] || null }; }],
+  ];
+  for (const [name, fn] of srcs) { try { const r = await fn(); const out = { ...r, src: name, u: Date.now(), tried }; LIVE.set(sym, out); return out; } catch (e) { tried[name] = String(e.message).slice(0, 80); } }
+  const r = await lookupPrice(env, sym, budget(10), usdt); if (r.p) { r.tried = { ...tried, ...r.tried }; LIVE.set(sym, r); } return r;
+}
+export async function liveStock(env, sym, fx) {
+  const k = 'S:' + sym; const hit = LIVE.get(k); if (hit && Date.now() - hit.u < 15e3) return hit;
+  const r = await lookupStock(env, sym, budget(6), fx); if (r.p) LIVE.set(k, r); return r;
+}
+
 /* ---------- losse koers voor één coin die de hoofdbron niet heeft ---------- */
 export async function lookupPrice(env, sym, b, usdt) {
   const BV = env.BV_BASE || BV_DEFAULT; const tried = {};
@@ -139,7 +161,7 @@ export async function refreshMarket(env, state, b, status = {}) {
     if (!list) { try { list = await fromKraken(b); src = 'Kraken (reserve)'; } catch (e) { tried.Kraken = e.message; } }
     if (!list) throw new Error('Geen enkele koersbron bereikbaar: ' + JSON.stringify(tried));
     const usdt = list.usdt || list.find(x => x.s === 'USDT')?.p || state.tickers?.usdt || null;
-    list = list.filter(x => !STABLE.has(x.s) && x.p > 0).sort((a, b2) => b2.vq - a.vq);
+    list = list.filter(x => !STABLE.has(x.s) && !STOCK_CLASH.has(x.s) && x.p > 0).sort((a, b2) => b2.vq - a.vq);
     if (list.some(x => x.name)) { state.names = { ...(state.names || {}), ...Object.fromEntries(list.filter(x => x.name).map(x => [x.s, x.name])) }; }
     state.tickers = { t: now, src, usdt, list: list.map(({ name, ...x }) => x) }; await save('tickers', state.tickers);
     const hist = state.ticks || { t: [], p: {} }; hist.t.push(now);

@@ -17,7 +17,11 @@
   "triggers": { "crons": ["*/5 * * * *"] },
   "observability": { "enabled": true },
   "vars": {
+    // "false" = automatisch: betaalde functies worden afgeschermd vanaf LAUNCH_AT, zodra Stripe gekoppeld is. "true" = nu al, "never" = nooit
     "PREMIUM_ENFORCED": "false",
+    "LAUNCH_AT": "2027-01-01T00:00:00+01:00",
+    "PROMO_DAYS": "10",
+    "PROMO_TIER": "ultimate",
     "PUBLIC_URL": "https://vantiscrypto.com",
     "VAPID_SUBJECT": "mailto:info@rijnstadmarketing.nl",
     "DISCORD_APP_ID": "1573694064694526023",

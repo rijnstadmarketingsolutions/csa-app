@@ -2,8 +2,9 @@
 import { json, err, readJSON, hashPassword, verifyPassword, b32enc, rand, totpCheck, newSession, sessionFrom, sessionByToken, sha256, seal, open,
   limited, bump, clearAttempts, kvGet, kvPutStmt, randToken, tierRank, cleanUsername, usernameError, DAY, HOUR, MIN } from './lib.js';
 import { vapidKeys, sendPush } from './push.js';
-import { indFor, IND_KINDS, NOVAL, refreshMarket, lookupPrice, lookupStock, usdPerEur, analyse, detect, backtest, budget, RADAR, STOCK_SYMS, ALERT_KINDS, quote, alertHit, alertText, buildBriefing, FEED_CANDIDATES, parseRSS, getText } from './market.js';
-import { checkout, portal, webhook, stripeReady, plans } from './billing.js';
+import { indFor, IND_KINDS, NOVAL, refreshMarket, lookupPrice, liveCrypto, lookupStock, usdPerEur, analyse, detect, backtest, budget, RADAR, STOCK_SYMS, ALERT_KINDS, quote, alertHit, alertText, buildBriefing, FEED_CANDIDATES, parseRSS, getText } from './market.js';
+import { checkout, portal, webhook, stripeReady, plans, loadStripeCfg, stripeSetup } from './billing.js';
+import { launchInfo, prelaunch, isStaff, enforcedNow, startPromo, endPromos, presignupCount } from './launch.js';
 import { adminApi, isAdmin } from './admin.js';
 import { handlePaper, paperCron, paperNeed, tradeStats } from './paper.js';
 import { handleSocial } from './social.js';
@@ -23,9 +24,11 @@ function cors(req, res) {
   h.set('access-control-allow-headers', 'authorization, content-type'); h.set('access-control-allow-methods', 'GET, POST, PUT, DELETE, OPTIONS'); h.set('access-control-max-age', '86400');
   return new Response(res.body, { status: res.status, headers: h });
 }
-const premiumOnly = (env, s) => env.PREMIUM_ENFORCED === 'true' && tierRank(s.plan) < 1;
+const ENF = env => enforcedNow(env, stripeReady(env));
+const premiumOnly = (env, s) => ENF(env) && tierRank(s.plan) < 1;
 const ip = req => req.headers.get('cf-connecting-ip') || 'local';
-const userOut = (s, env) => ({ email: s.email, name: s.name, username: s.username || null, role: s.role || null, plan: s.plan, totp: !!s.totp_on, admin: env ? isAdmin(env, s) : false });
+const userOut = (s, env) => ({ email: s.email, name: s.name, username: s.username || null, role: s.role || null, plan: s.plan, totp: !!s.totp_on, admin: env ? isAdmin(env, s) : false,
+  staff: env ? isStaff(env, s) : false, presignup: !!s.presignup, promoUntil: s.promo_until && s.promo_prev != null ? s.promo_until : null });
 
 async function loadState(env, keys) {
   const r = await env.DB.prepare(`SELECT key,val,ts FROM kv WHERE key IN (${keys.map(() => '?').join(',')})`).bind(...keys).all();
@@ -42,10 +45,11 @@ export default {
     }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     if (request.method === 'OPTIONS') return cors(request, new Response(null, { status: 204 }));
-    try { return cors(request, await api(request, env, ctx, url)); }
+    try { await loadStripeCfg(env); return cors(request, await api(request, env, ctx, url)); }
     catch (e) { console.error(e); return cors(request, err(500, 'Serverfout: ' + e.message)); }
   },
   async scheduled(event, env, ctx) {
+    await loadStripeCfg(env).catch(() => {});
     // Alles op Nederlandse tijd (ook na de overgang naar zomertijd), via één trigger van elke 5 minuten:
     // ochtendbriefing 08:00, nachtelijke opruiming 04:15, weekmail zondag 18:00. Op zo'n moment slaat de gewone scan één keer over.
     const L = amsLocal(event.scheduledTime || Date.now()), hm = L.h * 60 + L.m;
@@ -67,8 +71,12 @@ async function api(req, env, ctx, url) {
     if (url.searchParams.has('diag')) { const probe = {}; for (const sy of (url.searchParams.get('probe') || '').toUpperCase().split(',').filter(Boolean).slice(0, 4)) { const r = await lookupPrice(env, sy, budget(10), st.tickers?.usdt); probe[sy] = r.p ? { p: r.p, src: r.src, tried: r.tried } : { p: null, tried: r.tried }; }
       if (url.searchParams.get('probefeeds')) { const bf = budget(8); probe.feeds = {}; for (const [n, u] of FEED_CANDIDATES) { try { probe.feeds[n] = parseRSS(await getText(u, bf), n).length + ' artikelen'; } catch (e) { probe.feeds[n] = 'fout: ' + e.message; } } }
       if (url.searchParams.get('probestock')) { const ps = await loadState(env, ['fx', 'tickers']); const b2 = budget(12); const fx = await usdPerEur(env, b2, ps); for (const sy of url.searchParams.get('probestock').toUpperCase().split(',').slice(0, 3)) { const r = await lookupStock(env, sy, b2, fx); probe['S:' + sy] = r.p ? { p: r.p, native: r.native, cur: r.cur, src: r.src, tried: r.tried } : { p: null, tried: r.tried }; } probe.fx = fx; }
+      if (url.searchParams.get('probelive')) { for (const sy of url.searchParams.get('probelive').toUpperCase().split(',').slice(0, 4)) { const r = await liveCrypto(env, sy); probe['L:' + sy] = r.p ? { p: r.p, src: r.src, tried: r.tried } : { p: null, tried: r.tried }; } }
       const xq = await loadState(env, ['xquotes']); return json({ probe, xquotes: Object.fromEntries(Object.entries(xq.xquotes || {}).map(([k, v]) => [k, v.p ? { p: v.p, src: v.src, age: Date.now() - v.u } : { miss: v.tried }])), version: VERSION, now: Date.now(), scanstart: st.scanstart || null, scan: st.scanstatus || null, prices: st.tickers ? { src: st.tickers.src || 'Bitvavo', n: (st.tickers.list || []).length, age: Date.now() - st.tickers.t, sample: Object.fromEntries(['BTC', 'ETH', 'SOL', 'XRP'].map(s => [s, (st.tickers.list || []).find(x => x.s === s)?.p ?? null])) } : null }); }
-    return json({ ok: true, version: VERSION, lastScan: st.marketTs || null, prices: st.tickers ? { src: st.tickers.src || 'Bitvavo', n: (st.tickers.list || []).length, t: st.tickers.t } : null, scanOk: st.scanstatus ? Object.fromEntries(Object.entries(st.scanstatus).filter(([, v]) => v && typeof v === 'object' && 'ok' in v).map(([k, v]) => [k, v.ok])) : null, data: { extra: st.extra ? { global: !!st.extra.global, fng: !!(st.extra.fng && st.extra.fng.length), trending: !!(st.extra.trending && st.extra.trending.length), errors: [st.extra.globalErr, st.extra.trendErr, st.extra.fngErr].filter(Boolean) } : null, news: st.news ? { items: (st.news.items || []).length, sources: st.news.sources || {} } : null }, features: { accounts: true, push: true, stripe: stripeReady(env), finnhub: !!env.FINNHUB_KEY, ai: !!(env.AI || env.ANTHROPIC_API_KEY), premiumEnforced: env.PREMIUM_ENFORCED === 'true' , discord: dcReady(env), discordInvite: (await dcEnv(env)).DISCORD_INVITE || null, mail: mailReady(env)} }); }
+    return json({ ok: true, version: VERSION, lastScan: st.marketTs || null, prices: st.tickers ? { src: st.tickers.src || 'Bitvavo', n: (st.tickers.list || []).length, t: st.tickers.t } : null, scanOk: st.scanstatus ? Object.fromEntries(Object.entries(st.scanstatus).filter(([, v]) => v && typeof v === 'object' && 'ok' in v).map(([k, v]) => [k, v.ok])) : null, data: { extra: st.extra ? { global: !!st.extra.global, fng: !!(st.extra.fng && st.extra.fng.length), trending: !!(st.extra.trending && st.extra.trending.length), errors: [st.extra.globalErr, st.extra.trendErr, st.extra.fngErr].filter(Boolean) } : null, news: st.news ? { items: (st.news.items || []).length, sources: st.news.sources || {} } : null }, features: { accounts: true, push: true, stripe: stripeReady(env), finnhub: !!env.FINNHUB_KEY, ai: !!(env.AI || env.ANTHROPIC_API_KEY), premiumEnforced: ENF(env), launch: launchInfo(env), discord: dcReady(env), discordInvite: (await dcEnv(env)).DISCORD_INVITE || null, mail: mailReady(env)} }); }
+
+  if (p === '/api/launch' && m === 'GET') return json({ ...launchInfo(env), now: Date.now(), presignups: await presignupCount(env) });
+  if (p === '/api/billing/setup' && m === 'POST') return stripeSetup(req, env);
 
   /* ---------- account ---------- */
   if (p === '/api/auth/username' && m === 'GET') { const u = cleanUsername(url.searchParams.get('u')); const e = await usernameError(env, u, null); return json({ ok: !e, error: e, username: u }); }
@@ -82,7 +90,7 @@ async function api(req, env, ctx, url) {
     const exists = await env.DB.prepare('SELECT id FROM users WHERE email=?').bind(email).first(); if (exists) return err(409, 'Er bestaat al een account met dit e-mailadres. Log in.');
     const id = crypto.randomUUID(); const secret = b32enc(rand(20));
     const name = String(b.name || email.split('@')[0]).slice(0, 60);
-    await env.DB.prepare('INSERT INTO users(id,email,name,pw,totp,created,username) VALUES(?,?,?,?,?,?,?)').bind(id, email, name, await hashPassword(pw), await seal(env, secret), Date.now(), uname).run();
+    await env.DB.prepare('INSERT INTO users(id,email,name,pw,totp,created,username,presignup) VALUES(?,?,?,?,?,?,?,?)').bind(id, email, name, await hashPassword(pw), await seal(env, secret), Date.now(), uname, prelaunch(env) ? 1 : 0).run();
     const pend = await newSession(env, id, 'pending', 20 * MIN);
     return json({ pending: pend.token, setup: { secret, uri: `otpauth://totp/Vantis:${encodeURIComponent(email)}?secret=${secret}&issuer=Vantis&digits=6&period=30` } });
   }
@@ -114,7 +122,7 @@ async function api(req, env, ctx, url) {
   const needAuth = () => err(401, 'Log in om dit te gebruiken.');
 
   if (p === '/api/auth/logout' && m === 'POST') { if (s) await env.DB.prepare('DELETE FROM sessions WHERE token=?').bind(await sha256(s.token)).run(); return json({ ok: true }); }
-  if (p === '/api/me' && m === 'GET') { if (!s) return needAuth(); if (!s.last_seen || Date.now() - s.last_seen > HOUR) ctx.waitUntil(env.DB.prepare('UPDATE users SET last_seen=? WHERE id=?').bind(Date.now(), s.user_id).run()); return json({ user: userOut(s, env) }); }
+  if (p === '/api/me' && m === 'GET') { if (!s) return needAuth(); const s2 = await startPromo(env, s); if (s2 !== s) Object.assign(s, s2); if (!s.last_seen || Date.now() - s.last_seen > HOUR) ctx.waitUntil(env.DB.prepare('UPDATE users SET last_seen=? WHERE id=?').bind(Date.now(), s.user_id).run()); return json({ user: userOut(s, env) }); }
   if (p === '/api/me' && m === 'DELETE') { if (!s) return needAuth(); const id = s.user_id;
     await env.DB.batch(['sessions', 'prefs', 'push_subs', 'positions', 'paper', 'paper_trades', 'paper_orders', 'paper_hist', 'paper_dca', 'dc_links', 'widget_keys', 'sent', 'price_alerts', 'notif'].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE user_id=?`).bind(id)).concat([env.DB.prepare('DELETE FROM friends WHERE a=? OR b=?').bind(id, id), env.DB.prepare('DELETE FROM messages WHERE sender=? OR recipient=?').bind(id, id)]).concat([env.DB.prepare('DELETE FROM users WHERE id=?').bind(id)]));
     return json({ ok: true, deleted: true }); }
@@ -155,7 +163,7 @@ async function api(req, env, ctx, url) {
       global: X.global ? { cap: X.global.cap, capCh: X.global.capCh, btcDom: X.global.btcDom, src: X.global.src } : null, fng: X.fng && X.fng[0] ? X.fng[0] : null, events: ev }, 200, { 'cache-control': 'public, max-age=60', vary: 'accept-language' });
   }
   if (p === '/api/backtest' && m === 'GET') { const r = await kvGet(env, 'backtest'); if (!r) return json({ pending: true });
-    const out = r.val; if (s && premiumOnly(env, s) || (!s && env.PREMIUM_ENFORCED === 'true')) return json({ ...out, recent: [], locked: true }); return json(out); }
+    const out = r.val; if (s && premiumOnly(env, s) || (!s && ENF(env))) return json({ ...out, recent: [], locked: true }); return json(out); }
   if (p === '/api/ai/briefing') return json({ status: 'later', message: 'De AI-laag wordt in een volgende fase gekoppeld.' }, 501);
 
   /* ---------- eigen portefeuille ---------- */
@@ -229,7 +237,7 @@ async function api(req, env, ctx, url) {
     return json({ ...buildBriefing(st, ev, analyse(st)), edition: false }); }
 
   /* ---------- premium / Stripe ---------- */
-  if (p === '/api/billing/status') return json({ ready: stripeReady(env), enforced: env.PREMIUM_ENFORCED === 'true', plan: s ? s.plan : null, price: env.PREMIUM_PRICE_LABEL || null });
+  if (p === '/api/billing/status') return json({ ready: stripeReady(env), enforced: ENF(env), plan: s ? s.plan : null, price: env.PREMIUM_PRICE_LABEL || null });
   if (p === '/api/billing/plans' && m === 'GET') return json(plans(env));
   if (p === '/api/billing/checkout' && m === 'POST') { if (!s) return needAuth(); return checkout(env, s, url.origin, await readJSON(req).catch(() => ({}))); }
   if (p === '/api/billing/portal' && m === 'POST') { if (!s) return needAuth(); return portal(env, s, url.origin); }
@@ -249,6 +257,7 @@ async function quoteNow(env, sym) {
   return { q: null, st, tried: r.tried };
 }
 async function tick(env) {
+  await endPromos(env).catch(e => console.error('promo', e.message));
   const b = budget(45); const status = { t: Date.now() };
   await kvPutStmt(env, 'scanstart', { t: status.t }).run();
   const state = await loadState(env, ['tickers', 'ticks', 'names', 'candles', 'news', 'extra', 'stocks', 'xquotes', 'fx', 'phT']);
@@ -292,7 +301,7 @@ async function dispatch(env, fresh, b, state, extra = {}) {
   const sentRows = (await env.DB.prepare('SELECT user_id,key FROM sent WHERE t>?').bind(now - 3 * HOUR).all()).results; const sent = new Set(sentRows.map(r => r.user_id + '|' + r.key));
   const radarDue = []; for (const e of RADAR) for (const off of [1440, 60, 15]) { const at = e.t - off * MIN; if (now >= at && now < at + 6 * MIN) radarDue.push({ e, off }); }
   for (const [uid, subs] of Object.entries(subsBy)) {
-    const r = subs[0]; if (env.PREMIUM_ENFORCED === 'true' && tierRank(r.plan) < 1) continue;
+    const r = subs[0]; if (ENF(env) && tierRank(r.plan) < 1) continue;
     const st = { ...DEFAULT_SETTINGS, ...JSON.parse(r.settings || '{}') }; const watch = JSON.parse(r.watch || '[]'); const rem = JSON.parse(r.rem || '{}'); const cats = st.cats || {};
     for (const { e, off } of radarDue) if ((rem[e.id] || []).includes(off)) add(uid, { key: `rem:${e.id}:${off}`, title: `Over ${off >= 60 ? off / 60 + ' uur' : off + ' minuten'}: ${e.title}`, body: new Date(e.t).toLocaleString('nl-NL', { timeZone: 'Europe/Amsterdam', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), url: '/app#radar', tag: 'rem-' + e.id, cat: 'reminder', force: true });
     if (st.notify !== false && !inQuiet(st)) for (const e of fresh.slice().sort((x, y) => y.score - x.score)) {
@@ -322,7 +331,7 @@ async function morning(env) {
   const br = buildBriefing(st, ev, analyse(st)); await kvPutStmt(env, 'briefing', br).run(); await loadDict(env);
   const rows = (await env.DB.prepare('SELECT s.endpoint,s.user_id,s.p256dh,s.auth,p.settings,u.plan FROM push_subs s JOIN users u ON u.id=s.user_id LEFT JOIN prefs p ON p.user_id=s.user_id').all()).results;
   const b = budget(45); const ops = []; const logged = new Set(); const now = Date.now();
-  for (const r of rows) { const st2 = { ...DEFAULT_SETTINGS, ...JSON.parse(r.settings || '{}') }; if (st2.briefing === false) continue; if (env.PREMIUM_ENFORCED === 'true' && tierRank(r.plan) < 1) continue;
+  for (const r of rows) { const st2 = { ...DEFAULT_SETTINGS, ...JSON.parse(r.settings || '{}') }; if (st2.briefing === false) continue; if (ENF(env) && tierRank(r.plan) < 1) continue;
     if (!logged.has(r.user_id)) { logged.add(r.user_id); ops.push(env.DB.prepare('INSERT OR IGNORE INTO notif(id,user_id,title,body,url,cat,score,t) VALUES(?,?,?,?,?,?,?,?)').bind('brief:' + br.day, r.user_id, 'Ochtendbriefing · ' + br.day, br.headline, '/app#briefing', 'briefing', null, now)); }
     if (!b.take()) continue; const lg = langOf(r.settings); const res = await sendPush(env, r, { title: lg === 'nl' ? 'Vantis ochtendbriefing' : 'Vantis morning briefing', body: tx(lg, br.headline), url: '/app#briefing', tag: 'briefing' }).catch(() => 'fail');
     if (res === 'gone') ops.push(env.DB.prepare('DELETE FROM push_subs WHERE endpoint=?').bind(r.endpoint)); }

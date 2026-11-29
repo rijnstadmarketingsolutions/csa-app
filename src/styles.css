@@ -1428,3 +1428,28 @@ html.i18nwait body{visibility:hidden}
 .vcfd{position:absolute;right:6px;width:9px;height:9px;border-radius:50%;background:var(--vc);transform:translate(50%,-50%);box-shadow:0 0 0 3px var(--panel);pointer-events:none}
 .vcfp{position:absolute;right:16px;transform:translateY(-140%);font-size:12px;font-weight:700;background:color-mix(in srgb,var(--panel) 85%,transparent);padding:1px 5px;border-radius:3px;pointer-events:none;font-variant-numeric:tabular-nums}
 .vcfci{align-items:center}.vcfci b{font-size:14px}.vcfci .up{color:var(--up);font-weight:650}.vcfci .down{color:var(--down);font-weight:650}
+
+/* ===== v15: coming soon en gratis periode ===== */
+html.gated15,html.gated15 body{overflow:hidden}
+html.gated15 #app,html.gated15 #tabbar{display:none!important}
+.gate15{position:fixed;inset:0;z-index:9999;overflow:auto;background:radial-gradient(1200px 600px at 50% -10%,rgba(215,218,223,.10),transparent 60%),#050505;color:#E9EBEE;display:flex;justify-content:center;padding:clamp(28px,6vh,72px) 20px 40px;font-family:Inter,system-ui,sans-serif}
+.g15in{width:100%;max-width:720px;display:grid;gap:22px;align-content:start}
+.g15logo{width:150px;height:34px;display:block;opacity:.95}
+.g15kick{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#9AA0A9}
+.gate15 h1{font-family:"Inter Tight",Inter,sans-serif;font-size:clamp(28px,4.6vw,44px);line-height:1.08;margin:0;font-weight:600;letter-spacing:-.02em;background:linear-gradient(180deg,#fff,#BFC4CB);-webkit-background-clip:text;background-clip:text;color:transparent}
+.g15cd{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:460px}
+.g15cd div{border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px 8px;text-align:center;background:rgba(255,255,255,.03)}
+.g15cd b{display:block;font-size:clamp(24px,4vw,34px);font-weight:600;font-variant-numeric:tabular-nums;color:#fff}
+.g15cd small{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#9AA0A9}
+.g15gift{border:1px solid rgba(215,218,223,.35);border-radius:16px;padding:16px 18px;background:linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,.02));display:grid;gap:4px}
+.g15gift b{font-size:17px;color:#fff}.g15gift span{color:#BFC4CB;font-size:14.5px;line-height:1.5}
+.g15cta{display:flex;gap:10px;flex-wrap:wrap}
+.g15cta .btn{min-width:170px;height:46px}
+.g15list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.g15list div{border-top:1px solid rgba(255,255,255,.12);padding-top:12px;display:grid;gap:4px}
+.g15list b{color:#fff;font-size:15px}.g15list span{color:#9AA0A9;font-size:14px;line-height:1.5}
+.g15foot{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.g15foot .lnk{color:#BFC4CB;background:none;border:0;cursor:pointer;font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.g15disc{font-size:12px;color:#7B818A;margin:6px 0 0;line-height:1.5}
+.promo15{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px;padding:10px 14px;border-radius:12px;border:1px solid var(--line,rgba(127,127,127,.25));background:var(--bg2,rgba(127,127,127,.06));font-size:14px}
+.promo15 span{display:flex;align-items:center;gap:8px}.promo15 svg{width:16px;height:16px}
