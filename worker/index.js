@@ -4,6 +4,7 @@ import { json, err, readJSON, hashPassword, verifyPassword, b32enc, rand, totpCh
 import { vapidKeys, sendPush } from './push.js';
 import { indFor, IND_KINDS, NOVAL, refreshMarket, lookupPrice, liveCrypto, lookupStock, usdPerEur, analyse, detect, backtest, budget, RADAR, STOCK_SYMS, ALERT_KINDS, quote, alertHit, alertText, buildBriefing, FEED_CANDIDATES, parseRSS, getText } from './market.js';
 import { checkout, portal, webhook, stripeReady, plans, loadStripeCfg, stripeSetup } from './billing.js';
+import { dcPlanTick, dcPlanStatus } from './dcplan.js';
 import { launchInfo, prelaunch, isStaff, enforcedNow, startPromo, endPromos, presignupCount } from './launch.js';
 import { adminApi, isAdmin } from './admin.js';
 import { handlePaper, paperCron, paperNeed, tradeStats } from './paper.js';
@@ -191,6 +192,9 @@ async function api(req, env, ctx, url) {
     const st0 = await loadState(env, ['tickers', 'names', 'candles', 'xquotes', 'stocks', 'fx']); const R0 = await ranking(env, st0).catch(() => null);
     const opps = R0 ? R0.list.slice(0, 8).map(f => ({ sym: f.sym, score: f.score, pUp: f.pUp, hit: f.hitRate, n: f.tested, ok: isOpportunity(f) })) : null;
     const post = url.searchParams.get('opp') === '1' && R0 ? await dcOpportunities(env, R0) : null; return json({ ...res, commands: cmds, opps, post }); }
+  if (p === '/api/discord/plan' && m === 'GET') { // overzicht van de ingeplande aankondigingen (sleutel = SHA-256 van de bot-token, of een beheerder)
+    const k = req.headers.get('x-setup-key') || ''; const h = env.DISCORD_BOT_TOKEN ? await sha256(env.DISCORD_BOT_TOKEN) : null; const s0 = await sessionFrom(env, req);
+    if (!((h && k === h) || (s0 && isAdmin(env, s0)))) return err(403, 'Geen toegang.'); return json(await dcPlanStatus(env)); }
   if (p === '/api/discord/translate' && m === 'POST') { // GitHub-workflow: oude Nederlandse botberichten naar het Engels vertalen
     const k = req.headers.get('x-setup-key') || ''; const h = env.DISCORD_BOT_TOKEN ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(env.DISCORD_BOT_TOKEN)))].map(b => b.toString(16).padStart(2, '0')).join('') : null;
     if (!h || k !== h) return err(403, 'Geen toegang.'); await loadDict(env); const b = await readJSON(req, 512 * 1024);
@@ -258,6 +262,7 @@ async function quoteNow(env, sym) {
 }
 async function tick(env) {
   await endPromos(env).catch(e => console.error('promo', e.message));
+  await dcPlanTick(env).then(r => r && console.log('dcplan', JSON.stringify(r))).catch(e => console.error('dcplan', e.message));
   const b = budget(45); const status = { t: Date.now() };
   await kvPutStmt(env, 'scanstart', { t: status.t }).run();
   const state = await loadState(env, ['tickers', 'ticks', 'names', 'candles', 'news', 'extra', 'stocks', 'xquotes', 'fx', 'phT']);
